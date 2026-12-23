@@ -1,0 +1,174 @@
+<main class="page public-page">
+  <div class="page-head">
+    <p class="eyebrow">Santos · busca pública</p>
+    <h1>Onde parar agora?</h1>
+    <p class="muted">Estacionamentos com vagas e preços atualizados pelo dono, direto no mapa — sem precisar de conta.</p>
+  </div>
+
+  <section class="filters" aria-label="Filtros da busca">
+    <label class="field filter-search">
+      <span>Buscar</span>
+      <input
+        type="search"
+        placeholder="Nome, endereço ou bairro…"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput($event)" />
+    </label>
+
+    <label class="field">
+      <span>Bairro</span>
+      <select [value]="neighborhood()" (change)="onNeighborhoodChange($event)">
+        <option value="">Todos os bairros</option>
+        @for (name of neighborhoods(); track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Raio</span>
+      <select [value]="radiusKm() ?? ''" (change)="onRadiusChange($event)">
+        <option value="">Todos</option>
+        <option value="1">Até 1 km</option>
+        <option value="2">Até 2 km</option>
+        <option value="5">Até 5 km</option>
+        <option value="10">Até 10 km</option>
+      </select>
+    </label>
+
+    <label class="field filter-sort">
+      <span>Ordenar por</span>
+      <select [value]="sort()" (change)="onSortChange($event)">
+        <option value="">Mais perto</option>
+        <option value="priceAsc">Menor preço</option>
+        <option value="priceDesc">Maior preço</option>
+        <option value="name">Nome</option>
+      </select>
+    </label>
+
+    <label class="toggle">
+      <input type="checkbox" [checked]="onlyAvailable()" (change)="onOnlyAvailableChange($event)" />
+      <span>Só com vagas</span>
+    </label>
+
+    <label class="toggle">
+      <input type="checkbox" [checked]="onlyOpenNow()" (change)="onOnlyOpenNowChange($event)" />
+      <span>Só abertos agora</span>
+    </label>
+
+    <button type="button" class="btn btn-secondary btn-location" [disabled]="locating()" (click)="useMyLocation()">
+      @if (locating()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Localizando…
+      } @else {
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          <circle cx="12" cy="12" r="7" />
+        </svg>
+        Usar minha localização
+      }
+    </button>
+
+    <div class="filter-amenities">
+      <span class="filter-amenities-label" id="amenities-filter-label">Comodidades</span>
+      <app-amenity-chips
+        [selectable]="true"
+        [amenities]="selectedAmenities()"
+        (toggle)="onAmenityToggle($event)"
+        aria-labelledby="amenities-filter-label"
+      />
+    </div>
+  </section>
+
+  <p class="reference-hint muted small">{{ referenceLabel() }}</p>
+  @if (locationError()) {
+    <p class="alert alert-error" role="alert">{{ locationError() }}</p>
+  }
+
+  <div class="layout">
+    <section class="map-col" aria-label="Mapa de estacionamentos">
+      <div class="map-wrap">
+        <div #mapEl class="map" role="application" aria-label="Mapa com os estacionamentos encontrados"></div>
+      </div>
+    </section>
+
+    <section class="results-col" aria-label="Resultados da busca">
+      <div class="results-head">
+        <h2>
+          @if (loading() && !hasLoaded()) {
+            Buscando…
+          } @else {
+            {{ results().length }} {{ results().length === 1 ? 'estacionamento' : 'estacionamentos' }}
+          }
+        </h2>
+        @if (loading() && hasLoaded()) {
+          <span class="updating" role="status"><span class="spinner" aria-hidden="true"></span> Atualizando…</span>
+        }
+      </div>
+
+      @if (error()) {
+        <div class="state-card" role="alert">
+          <p>{{ error() }}</p>
+          <p class="muted small">Se você está rodando local, confira se o backend está no ar em http://localhost:5096.</p>
+          <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        </div>
+      } @else if (loading() && !hasLoaded()) {
+        <div class="lot-list" aria-label="Carregando estacionamentos">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      } @else if (results().length === 0) {
+        <div class="state-card">
+          <p>Nenhum estacionamento encontrado com esses filtros.</p>
+          <button type="button" class="btn btn-ghost" (click)="clearFilters()">Limpar filtros</button>
+        </div>
+      } @else {
+        <div class="lot-list">
+          @for (lot of results(); track lot.id) {
+            <a
+              class="lot-card"
+              [id]="'lot-card-' + lot.id"
+              [class.is-selected]="lot.id === selectedId()"
+              [routerLink]="['/estacionamento', lot.id]">
+              <app-parking-photo class="lot-photo" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+              <span class="lot-card-top">
+                <span class="lot-name">{{ lot.name }}</span>
+                @if (lot.distanceKm !== null) {
+                  <span class="distance-badge">{{ formatDistance(lot.distanceKm) }}</span>
+                }
+              </span>
+              <span class="lot-address muted">
+                {{ lot.address }}@if (lot.neighborhood) { · {{ lot.neighborhood }} }
+              </span>
+              <span class="lot-meta">
+                <app-opening-badge [isOpenNow]="lot.isOpenNow" [label]="lot.openingStatusLabel" />
+                <span class="spots-chip" [class.is-full]="lot.availability.availableSpots === 0">
+                  @if (lot.availability.availableSpots === 0) {
+                    Sem vagas
+                  } @else {
+                    {{ lot.availability.availableSpots }}/{{ lot.availability.totalSpots }} vagas livres
+                  }
+                </span>
+                <span class="price-chip">1ª hora {{ formatMoney(lot.priceTable.firstHour) }}</span>
+                @if (lot.priceTable.dailyRate !== null) {
+                  <span class="price-chip">Diária {{ formatMoney(lot.priceTable.dailyRate) }}</span>
+                }
+              </span>
+              @if (lot.todayHoursLabel) {
+                <span class="lot-hours muted small">Hoje: {{ lot.todayHoursLabel }}</span>
+              } @else if (lot.openingHours) {
+                <span class="lot-hours muted small">{{ lot.openingHours }}</span>
+              }
+              @if (lot.amenities.length > 0) {
+                <app-amenity-chips class="lot-amenities" [amenities]="lot.amenities" [max]="4" />
+              }
+            </a>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</main>

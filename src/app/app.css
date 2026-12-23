@@ -1,0 +1,116 @@
+/* Topbar azul-marinho do Claudio, com linha inferior champanhe.
+   Adaptada às classes atuais do header (topbar-actions, user-chip,
+   btn-nav, btn-logout) — as classes antigas dele (.topbar-user,
+   .btn-on-dark) viraram regras sobre os botões ghost da topbar. */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.72rem max(1.25rem, calc((100vw - 1120px) / 2));
+  background: rgb(19 40 58 / 0.97);
+  color: #fff;
+  border-bottom: 1px solid rgb(198 165 107 / 0.45);
+  box-shadow: 0 4px 16px rgb(19 40 58 / 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.topbar .brand {
+  color: #fff;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* botões sobre o fundo escuro */
+.topbar .btn-ghost {
+  color: #fff;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+.topbar .btn-ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.35);
+  box-shadow: none;
+}
+
+.btn-nav,
+.btn-logout {
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  min-width: 0;
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(198 165 107 / 0.18);
+  border: 1px solid rgb(198 165 107 / 0.5);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 32vw;
+  color: #d9e2e9;
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    padding-inline: 1rem;
+  }
+
+  .topbar-actions {
+    gap: 0.4rem;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .user-chip {
+    padding-right: 0.25rem;
+  }
+
+  .btn-nav,
+  .btn-logout {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.88rem;
+  }
+
+  .btn-logout svg {
+    display: none;
+  }
+}

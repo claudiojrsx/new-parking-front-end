@@ -1,0 +1,37 @@
+@if (pwa.updateAvailable()) {
+  <div class="pwa-toast" role="status">
+    <span>Nova versão disponível</span>
+    <button type="button" class="pwa-toast-action" (click)="pwa.applyUpdate()">
+      Atualizar
+    </button>
+  </div>
+} @else if (pwa.canInstall()) {
+  <div class="pwa-banner" role="complementary" aria-label="Instalar o aplicativo Parking">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <div class="pwa-banner-text">
+      <strong>Instale o Parking</strong>
+      <span>Acesso rápido pela tela inicial, em tela cheia.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-ghost" (click)="pwa.dismissInstall()">
+        Agora não
+      </button>
+      <button type="button" class="btn btn-primary" (click)="pwa.install()">
+        Instalar aplicativo
+      </button>
+    </div>
+  </div>
+} @else if (pwa.showIosHint()) {
+  <div class="pwa-banner" role="complementary" aria-label="Adicionar o Parking à Tela de Início">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <div class="pwa-banner-text">
+      <strong>Instale o Parking</strong>
+      <span>Toque em Compartilhar e depois em “Adicionar à Tela de Início”.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-ghost" (click)="pwa.dismissInstall()">
+        Agora não
+      </button>
+    </div>
+  </div>
+}

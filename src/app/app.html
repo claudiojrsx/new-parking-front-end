@@ -1,0 +1,31 @@
+@if (showTopbar()) {
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="Parking — busca pública de estacionamentos">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>Parking<span class="brand-dot">.</span></span>
+    </a>
+    <nav class="topbar-actions" aria-label="Navegação principal">
+      @if (isAuthenticated()) {
+        <a class="btn btn-ghost btn-nav" routerLink="/meus-estacionamentos">Meus estacionamentos</a>
+        @if (user(); as currentUser) {
+          <span class="user-chip" [title]="currentUser.email">
+            <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+            <span class="user-name">{{ currentUser.name }}</span>
+          </span>
+        }
+        <button type="button" class="btn btn-ghost btn-logout" (click)="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="m16 17 5-5-5-5" />
+            <path d="M21 12H9" />
+          </svg>
+          Sair
+        </button>
+      } @else {
+        <a class="btn btn-ghost btn-nav" routerLink="/login">Área do dono</a>
+      }
+    </nav>
+  </header>
+}
+<router-outlet />
+<app-pwa-prompts />

@@ -1,0 +1,308 @@
+/* Busca pública com mapa — identidade clara do Claudio aplicada
+   à tela que ele ainda não tinha estilizado. */
+
+.public-page {
+  max-width: 1180px;
+}
+
+.page-head {
+  margin-bottom: 1.4rem;
+}
+
+.page-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+}
+
+.page-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* ---------- filtros ---------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.filters .field {
+  margin: 0;
+}
+
+.filter-search {
+  grid-column: 1 / -1;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 38px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-2);
+  align-self: end;
+}
+
+.toggle input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.btn-location {
+  align-self: end;
+  min-height: 38px;
+}
+
+.reference-hint {
+  margin: 0.65rem 0.2rem 0;
+}
+
+/* ---------- layout mapa + lista ---------- */
+
+.layout {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1rem;
+}
+
+.map-col,
+.results-col {
+  min-width: 0;
+}
+
+.map-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+.map {
+  height: 340px;
+  width: 100%;
+  z-index: 0;
+}
+
+.results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.2rem 0 0.85rem;
+}
+
+.results-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.updating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.updating .spinner {
+  width: 14px;
+  height: 14px;
+}
+
+.lot-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.skeleton-card {
+  height: 118px;
+}
+
+/* card de resultado (é um link para /estacionamento/:id) */
+.lot-card {
+  text-decoration: none;
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+  width: 100%;
+  padding: 1.05rem 1.15rem;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+  animation: page-in 0.35s var(--ease-out) both;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lot-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.lot-card.is-selected {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--shadow-hover);
+}
+
+.lot-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.lot-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--primary-dark);
+}
+
+.distance-badge {
+  flex: none;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid #e4d4b2;
+  color: #5a4520;
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lot-address {
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.lot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+}
+
+.spots-chip,
+.price-chip {
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.spots-chip {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.spots-chip.is-full {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.price-chip {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid #d7e3eb;
+}
+
+.lot-hours {
+  margin-top: 0.15rem;
+}
+
+.state-card {
+  padding: 1.8rem 1.3rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.state-card p {
+  margin: 0 auto 0.9rem;
+  max-width: 44ch;
+}
+
+@media (min-width: 640px) {
+  .filters {
+    grid-template-columns: 2fr 1fr 1fr 1fr auto auto auto;
+    align-items: end;
+  }
+
+  .filter-search {
+    grid-column: auto;
+  }
+
+  .map {
+    height: 420px;
+  }
+}
+
+@media (min-width: 980px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+    align-items: start;
+  }
+
+  .map-col {
+    position: sticky;
+    top: 84px;
+  }
+
+  .map {
+    height: calc(100dvh - 124px);
+    min-height: 480px;
+  }
+}
+
+/* foto de capa do card da lista */
+.lot-photo {
+  aspect-ratio: 16 / 8;
+  margin: -1.05rem -1.15rem 0.35rem;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+
+/* filtro de comodidades: linha inteira dos filtros */
+.filter-amenities {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.filter-amenities-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.lot-amenities {
+  margin-top: 0.3rem;
+}

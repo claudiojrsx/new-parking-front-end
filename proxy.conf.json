@@ -1,0 +1,22 @@
+{
+  "/auth": {
+    "target": "http://localhost:5096",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/parking-lots": {
+    "target": "http://localhost:5096",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/public": {
+    "target": "http://localhost:5096",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/uploads": {
+    "target": "http://localhost:5096",
+    "secure": false,
+    "changeOrigin": true
+  }
+}
