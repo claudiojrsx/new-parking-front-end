@@ -16,8 +16,8 @@ import { ParkingLotCameraResponse, UpsertCameraRequest } from '../shared/models'
  * (GET /public/parking-lots/{id} → cameras[]), e busca/by-ids trazem só
  * hasLiveCamera/liveCameraCount para o selo do card.
  *
- * Todas as chamadas são relativas (apiUrl vazio) e passam pelo proxy
- * existente, como o resto do front.
+ * Todas as chamadas saem da apiUrl do environment (vazia em dev, com
+ * proxy local; domínio do Render em produção), como o resto do front.
  */
 @Injectable({ providedIn: 'root' })
 export class CamerasService {

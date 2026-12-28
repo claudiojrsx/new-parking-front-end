@@ -19,8 +19,8 @@ import {
  * GET /public/parking-lots/{id}/menu — 404 se o local está inativo ou
  * não tem cardápio acessível.
  *
- * Todas as chamadas são relativas (apiUrl vazio) e passam pelo proxy
- * existente, como o resto do front.
+ * Todas as chamadas saem da apiUrl do environment (vazia em dev, com
+ * proxy local; domínio do Render em produção), como o resto do front.
  */
 @Injectable({ providedIn: 'root' })
 export class MenuService {

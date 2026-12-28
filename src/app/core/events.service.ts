@@ -21,8 +21,8 @@ import {
  * data), no fuso America/Sao_Paulo. Busca/detalhe/by-ids trazem só
  * hasEvents/eventCount/todayEvent para o selo do card.
  *
- * Todas as chamadas são relativas (apiUrl vazio) e passam pelo proxy
- * existente (/parking-lots e /public), como o resto do front.
+ * Todas as chamadas saem da apiUrl do environment (vazia em dev, com
+ * proxy local; domínio do Render em produção), como o resto do front.
  */
 @Injectable({ providedIn: 'root' })
 export class EventsService {

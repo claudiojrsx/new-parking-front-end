@@ -12,9 +12,16 @@
 // Sem dependências: só Node (>= 20). Uso direto: node tools/serve-pwa.mjs
 // Porta e destino da API podem mudar por variável de ambiente:
 //   PORT=4300 API_URL=http://localhost:5096 node tools/serve-pwa.mjs
+//
+// Atenção: este servidor só faz sentido com o apiUrl de produção VAZIO
+// (mesma origem). Se o build foi feito com a URL do Render (ou com o
+// placeholder) no src/environments/environment.ts, as chamadas vão
+// direto para lá e o proxy daqui não é usado — o aviso na subida
+// aponta isso. Para testar o PWA local, troque o apiUrl para '' só
+// para o teste e volte o valor de produção antes de publicar.
 
 import { createServer, request as httpRequest } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { connect as netConnect } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { connect as tlsConnect } from 'node:tls';
@@ -182,8 +189,35 @@ const server = createServer(async (req, res) => {
 // o Node entrega o upgrade aqui, com o socket cru.
 server.on('upgrade', proxyUpgrade);
 
+/**
+ * Se o build saiu com apiUrl absoluto (URL do Render ou o placeholder
+ * "troque-aqui-a-url-da-api"), o front chama a API direto naquele
+ * domínio e o proxy local daqui fica sem uso — avisa em vez de deixar
+ * a pessoa caçando por que a API local não recebe nada.
+ */
+async function warnIfApiUrlIsAbsolute() {
+  try {
+    const files = await readdir(ROOT);
+    for (const file of files.filter((name) => name.endsWith('.js'))) {
+      const content = await readFile(join(ROOT, file), 'utf8');
+      if (content.includes('troque-aqui-a-url-da-api')) {
+        console.log(
+          'AVISO: este build está com o placeholder de apiUrl ' +
+            '(troque-aqui-a-url-da-api). Para o teste local do PWA, coloque ' +
+            "apiUrl: '' no src/environments/environment.ts e rode de novo; " +
+            'antes de publicar na Cloudflare Pages, volte a URL do Render.',
+        );
+        return;
+      }
+    }
+  } catch {
+    // Sem build ainda: o erro aparece no primeiro acesso, como antes.
+  }
+}
+
 server.listen(PORT, () => {
   console.log(`Parking (build de produção + PWA) em http://localhost:${PORT}`);
   console.log(`Proxy da API: ${API_PREFIXES.join(', ')} -> ${API_URL.origin} (WebSocket em /hubs)`);
   console.log('Para instalar no celular: ngrok http ' + PORT + ' e abra a URL https no Chrome do aparelho.');
+  void warnIfApiUrlIsAbsolute();
 });

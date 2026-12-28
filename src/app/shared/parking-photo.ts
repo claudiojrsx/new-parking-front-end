@@ -2,13 +2,20 @@ import { Component, computed, effect, input, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 /**
- * Monta a URL absoluta da foto a partir do caminho relativo que a API
- * devolve (/uploads/parking-lots/...). URL externa antiga (http...) passa
- * direto; sem foto, retorna null.
+ * Monta a URL da foto que o <img> vai carregar, nos dois formatos que
+ * a API pode devolver:
+ * - URL absoluta (http/https) — foto nova no Cloudflare R2 no combo
+ *   Pages + Render + R2, ou URL externa antiga: passa direto, sem
+ *   encostar na apiUrl. Idem URL sem protocolo (//cdn/...), data: e
+ *   blob: (preview local).
+ * - Caminho relativo (/uploads/parking-lots/...) — foto antiga servida
+ *   pela própria API: resolve contra a origem da API (apiUrl), que em
+ *   produção é outro domínio (Render) e em dev é '' (proxy local).
+ * Sem foto, retorna null.
  */
 export function resolvePhotoUrl(photoUrl: string | null | undefined): string | null {
   if (!photoUrl) return null;
-  if (/^https?:\/\//i.test(photoUrl)) return photoUrl;
+  if (/^(https?:)?\/\//i.test(photoUrl) || /^(data|blob):/i.test(photoUrl)) return photoUrl;
   return `${environment.apiUrl}${photoUrl.startsWith('/') ? '' : '/'}${photoUrl}`;
 }
 

@@ -337,14 +337,29 @@ o visitante.
 
 Configurada em `src/environments/environment.ts` (produção) e
 `src/environments/environment.development.ts` (dev, via `fileReplacements` no
-`angular.json`). Nos **dois o `apiUrl` é vazio de propósito**: as chamadas vão
-relativas, na mesma origem do front, e quem serve o front repassa para a API em
-`http://localhost:5096` — em dev é o proxy do servidor de dev
-(`proxy.conf.json`), no build de produção local é o `tools/serve-pwa.mjs`
-(ver PWA abaixo). É o que permite o túnel único do ngrok e o PWA no celular
-(no aparelho, `localhost` seria o próprio celular). Se um dia a API ficar em
-outro domínio, coloque a URL pública dela no `environment.ts` e libere a
-origem do front no CORS do backend.
+`angular.json`).
+
+- **Dev (`npm start`): `apiUrl` vazio de propósito.** As chamadas vão
+  relativas, na mesma origem do front, e o proxy do servidor de dev
+  (`proxy.conf.json`, incluindo `/hubs` com WebSocket) repassa para a API em
+  `http://localhost:5096`. É o que permite o túnel único do ngrok (no celular,
+  `localhost` seria o próprio celular). Não mexa nisso para publicar.
+- **Produção: `apiUrl` é a URL pública da API**, porque no combo gratuito o
+  front (Cloudflare Pages) e a API (Render) ficam em domínios diferentes.
+  O arquivo vem com um **placeholder óbvio**
+  (`https://troque-aqui-a-url-da-api.onrender.com`) para você trocar pela URL
+  real do Render antes de publicar — o comentário no próprio arquivo diz
+  exatamente o que trocar. Todas as chamadas saem dessa URL: REST, hub de
+  tempo real (`/hubs/realtime`) e fotos antigas em `/uploads/...`; foto nova
+  já vem com URL absoluta do R2 e passa direto. A API precisa liberar a
+  origem do front no CORS (ver capítulo da Cloudflare Pages no fim deste
+  README e o guia geral de hospedagem).
+- **`apiUrl` vazio em produção só** no deploy em VPS/Docker com reverse proxy
+  na mesma origem, ou temporariamente no teste local do PWA
+  (`npm run start:pwa`, que repassa para `localhost:5096`) — nesse caso volte
+  a URL do Render antes de publicar, senão o site publicado chama a API no
+  domínio errado. O `serve-pwa.mjs` avisa na subida se o build estiver com o
+  placeholder.
 
 ## Estrutura
 
@@ -1442,12 +1457,25 @@ o app mostra essa dica num banner discreto. Se você dispensar o convite
 ### O que fica offline — e o que não fica
 
 - **Offline só a casca do app**: telas, JS/CSS e ícones ficam em cache, então o
-  aplicativo abre mesmo sem rede. As **fotos** dos locais já vistos
-  também ficam em cache (até 60, por 30 dias).
+  aplicativo abre mesmo sem rede. As **fotos** não ficam no cache do service
+  worker: no combo Cloudflare Pages + Render + R2 elas vêm de outro domínio
+  (R2, ou `/uploads` no Render), onde a resposta para o `<img>` é opaca e o
+  service worker não a cachearia de qualquer forma — quem guarda é o cache
+  HTTP normal do navegador, conforme os headers de quem serve a foto. (O
+  grupo de cache de fotos que existia para o deploy de mesma origem foi
+  removido na adaptação para a Pages: o padrão `/uploads/**` do service
+  worker casa com a URL completa, inclusive a de outro domínio, e com o
+  timeout dele uma foto antiga no Render "acordando" viraria erro em vez de
+  esperar. Se um dia o deploy voltar a ser de mesma origem e você quiser as
+  fotos offline de volta, é recriar um `dataGroups` com `urls:
+  ["/uploads/**"]` no `ngsw-config.json`.)
 - **Dados sempre da rede**: vagas, preços e horários **nunca** são cacheados —
   as respostas da API (`/auth`, `/parking-lots`, `/public`, `/me`,
   `/admin-api`, `/hubs`) passam direto, inclusive os avisos da conta
-  e o tempo real.
+  e o tempo real. Isso vale também com a API em outro domínio (Render): o
+  service worker não tem nenhum `dataGroups` — só cacheia a casca do app —
+  então API, hub e fotos de outro domínio nunca entram em cache nem são
+  interceptados.
   Sem internet, a busca não carrega dados novos (e o mapa não carrega os
   tiles do OpenStreetMap, que também ficam fora do cache).
 
@@ -1472,9 +1500,112 @@ API, backup e passo a passo) fica na pasta irmã **`parking-deploy`** —
 comece pelo `README.md` dela. Este front já traz o `Dockerfile` de
 produção (build Angular servido pelo nginx, com cache correto para o PWA);
 o Caddy repassa `/auth`, `/parking-lots`, `/public`, `/me`, `/uploads`,
-`/admin-api` e `/hubs` para a API na mesma origem, então o `apiUrl` vazio
-de produção continua valendo. **Atenção:** o `/me` (conta do visitante),
+`/admin-api` e `/hubs` para a API na mesma origem — nesse deploy o `apiUrl`
+de produção deve ficar **vazio** (`''`), trocando o placeholder que vem no
+`environment.ts` (pensado para o combo Pages + Render, capítulo abaixo).
+**Atenção:** o `/me` (conta do visitante),
 o `/admin-api` (painel de administração) e o `/hubs` (tempo real, com
 upgrade de WebSocket) precisam estar na lista de repasse do Caddy do
 pacote de deploy — sem os dois primeiros, a conta e o painel não
 carregam em produção; sem o `/hubs`, só o tempo real fica de fora.
+
+## Publicar o front na Cloudflare Pages (combo gratuito)
+
+Este é o caminho do **combo gratuito**: front na **Cloudflare Pages**, API no
+**Render** (outro domínio) e fotos no **Cloudflare R2**. O passo a passo
+completo do combo (contas, Render, R2, variáveis e CORS) fica no **guia geral
+de hospedagem**; aqui está só a parte do front, na ordem certa:
+
+1. **Publique a API no Render primeiro** (guia geral) e pegue a URL pública
+   dela, algo como `https://mare-api.onrender.com`.
+2. **Troque o placeholder da `apiUrl`**: em
+   `src/environments/environment.ts`, na linha do `apiUrl`, troque
+   `'https://troque-aqui-a-url-da-api.onrender.com'` pela URL do Render
+   (https, sem barra no final). É a única troca de código para publicar —
+   REST, tempo real (SignalR) e fotos antigas `/uploads/...` saem todos
+   dessa URL; foto nova já vem com URL absoluta do R2 e passa direto.
+3. **Publique o front na Pages** por um dos dois caminhos abaixo. Você ganha
+   uma URL tipo `https://mare.pages.dev`.
+4. **Volte no Render e libere o CORS** para a URL da Pages (origem exata,
+   ex.: `https://mare.pages.dev`) — sem isso o navegador bloqueia as
+   chamadas, inclusive a negociação do hub de tempo real. Esse passo é do
+   guia geral; se depois ligar um domínio próprio na Pages, libere esse
+   domínio no CORS também.
+
+### Build de produção
+
+```bash
+npm install   # só na primeira vez
+npm run build
+```
+
+A saída é a pasta **`dist/parking-frontend/browser`** — é ela (o conteúdo
+dela) que vai para a Pages. Dentro já saem o `index.html`, os JS/CSS com
+hash, `manifest.webmanifest`, ícones, `ngsw-worker.js`/`ngsw.json` e os
+arquivos `public/_redirects` e `public/_headers` (abaixo). Não há
+`404.html` na raiz — e não crie um (ver fallback de SPA abaixo).
+
+### Caminho A (recomendado): Pages conectado ao GitHub
+
+Com o código num repositório do GitHub, cada `push` publica sozinho — é o
+caminho mais simples no dia a dia, porque trocar a `apiUrl` ou qualquer tela
+vira só commit + push:
+
+1. No painel da Cloudflare: **Workers & Pages → Create → Pages → Connect to
+   Git** e escolha o repositório.
+2. Configure o build:
+   - **Root directory**: a pasta deste front dentro do repositório (se o
+     repositório for só o front, deixe a raiz).
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist/parking-frontend/browser`
+     (relativo ao root directory).
+   - **Node**: o `.nvmrc` deste projeto já pede Node 22 (o Angular 21 exige
+     Node `^20.19 || ^22.12 || >=24`); se a Pages ignorar o arquivo, defina a
+     variável de ambiente `NODE_VERSION` = `22` nas configurações do projeto.
+3. **Save and Deploy**. A primeira publicação gera a URL `*.pages.dev`.
+
+### Caminho B: upload direto da pasta do build
+
+Sem Git: rode `npm run build` na sua máquina e, no painel da Cloudflare,
+**Workers & Pages → Create → Pages → Upload assets**, arrastando o
+**conteúdo** de `dist/parking-frontend/browser` (não a pasta `dist` inteira).
+Funciona igual, mas cada atualização exige build + upload de novo — por isso
+o caminho A é o recomendado. Quem preferir terminal pode usar o Wrangler:
+`npx wrangler pages deploy dist/parking-frontend/browser --project-name mare`.
+
+### F5 nas rotas, cache e PWA na Pages (já resolvido no projeto)
+
+- **F5 em qualquer rota** (`/meus-pontos`, `/metricas`, `/minhas-reservas`,
+  `/local/<id>`): a Pages tem fallback de SPA **embutido** — sem arquivo
+  estático e sem `404.html`, ela entrega o `index.html` e o Angular resolve
+  a rota. Por isso o `public/_redirects` **não tem regra nenhuma** (só o
+  comentário explicando): a regra clássica do Netlify
+  (`/* /index.html 200`) é detectada como loop e ignorada na Pages, e uma
+  regra `/*` que funcione engoliria os JS/CSS e o service worker. A única
+  coisa que quebra o fallback é criar um `404.html` na raiz do build — não
+  crie.
+- **Cache** (`public/_headers`): `index.html` (inclusive via fallback),
+  `ngsw.json`, `ngsw-worker.js`, `safety-worker.js` e `manifest.webmanifest`
+  com `no-cache` (revalidam sempre, para o PWA nunca ficar preso numa versão
+  antiga); JS/CSS/media com hash no nome imutáveis por um ano; ícones por
+  uma semana.
+- **PWA**: manifest e ícones são da mesma origem da Pages, então instala
+  direto pelo domínio publicado (HTTPS já vem da Pages). O service worker
+  cacheia só a casca do app (nenhum `dataGroups`); API, hub e fotos de outro
+  domínio (Render/R2) nunca entram no cache dele nem são interceptados. Se
+  um dia trocar o domínio do front, o PWA instalado continua apontando para
+  o domínio antigo — reinstale pelo novo.
+
+### Conferência rápida depois de publicar
+
+1. Abra a URL da Pages: a busca carrega os locais (chamada cross-origin para
+   o Render; se a API gratuita estiver "dormindo", a primeira chamada pode
+   demorar — comportamento do Render, detalhado no guia geral).
+2. Dê **F5** em `/local/<id>` de um local e em `/meus-pontos` (logado): a
+   página volta na mesma rota, sem 404.
+3. Confira uma **foto** de local: foto nova vem do R2 (URL absoluta), foto
+   antiga de `/uploads/...` vem do domínio do Render.
+4. **Login** e uma ação de tempo real (ex.: dono confirma uma reserva e a
+   tela do visitante atualiza sem F5): valida REST + SignalR cross-origin e
+   o CORS dos dois.
+5. Instale o **PWA** pelo Chrome do celular a partir do domínio da Pages.

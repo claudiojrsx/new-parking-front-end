@@ -7,13 +7,19 @@ import { AuthService } from './auth.service';
 /**
  * Tempo real da Maré (SignalR) — melhoria, nunca requisito.
  *
- * Contrato com o backend (fixo): hub em `/hubs/realtime`, na MESMA
- * origem do front (`apiUrl` vazio; em dev o proxy.conf.json repassa
- * com `ws: true`, no PWA local o tools/serve-pwa.mjs repassa o
- * upgrade de WebSocket). A autenticação vai no padrão do SignalR:
- * `accessTokenFactory` devolve o JWT atual e a biblioteca o manda
- * como `access_token` na query da negociação/WebSocket (WebSocket
- * não aceita header Authorization no navegador).
+ * Contrato com o backend (fixo): hub em `/hubs/realtime`, na origem
+ * da API (`${apiUrl}/hubs/realtime`). Em dev o `apiUrl` é vazio e o
+ * proxy.conf.json repassa com `ws: true` (no PWA local, o
+ * tools/serve-pwa.mjs repassa o upgrade de WebSocket). Em produção no
+ * combo Cloudflare Pages + Render o `apiUrl` é o domínio do Render,
+ * então a negociação e o WebSocket são cross-origin: a API precisa
+ * liberar a origem do front no CORS também para o hub (a negociação
+ * manda o header Authorization e dispara preflight). A autenticação
+ * vai no padrão do SignalR: `accessTokenFactory` devolve o JWT atual
+ * e a biblioteca o manda como `access_token` na query da
+ * negociação/WebSocket (WebSocket não aceita header Authorization no
+ * navegador) — só no hub; nas chamadas REST o token vai no header,
+ * pelo interceptor.
  *
  * Eventos do servidor (só para a conta dona da conexão):
  * - `notificationCreated` { notificationId, category, title, unreadCount }

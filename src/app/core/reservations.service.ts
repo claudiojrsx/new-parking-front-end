@@ -38,8 +38,8 @@ export type OwnerReservationAction =
  *   confirm|reject{reason}|cancel{reason?}|complete|no-show
  *   → reserva atualizada.
  *
- * Todas as chamadas são relativas (apiUrl vazio) e passam pelo proxy
- * existente (/public, /me, /parking-lots), como o resto do front.
+ * Todas as chamadas saem da apiUrl do environment (vazia em dev, com
+ * proxy local; domínio do Render em produção), como o resto do front.
  */
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
