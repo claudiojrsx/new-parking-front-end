@@ -22,8 +22,16 @@ export class AuthService {
   private readonly baseUrl = `${environment.apiUrl}/auth`;
 
   private readonly tokenSignal = signal<string | null>(this.readStoredToken());
+  /**
+   * Token atual como signal (somente leitura): quem precisa reagir a
+   * login, logout e troca de conta/token — ex.: o tempo real
+   * (core/realtime.service.ts) — observa daqui, sem polling.
+   */
+  readonly currentToken = this.tokenSignal.asReadonly();
   readonly user = signal<UserResponse | null>(this.readStoredUser());
   readonly isAuthenticated = computed(() => this.tokenSignal() !== null);
+  /** Administra a Maré (menu/painel /admin); o /me confirma a cada abertura. */
+  readonly isAdmin = computed(() => this.user()?.isAdmin === true);
 
   get token(): string | null {
     return this.tokenSignal();
@@ -50,6 +58,20 @@ export class AuthService {
   /** Redefine a senha com o token do link. Não loga automaticamente. */
   resetPassword(request: ResetPasswordRequest): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.baseUrl}/reset-password`, request);
+  }
+
+  /** Atualiza o retrato local do usuário (nome/e-mail/placesCount vindos
+   * de GET /me ou PATCH /me) sem mexer no token. */
+  updateUser(patch: Partial<UserResponse>): void {
+    const current = this.user();
+    if (!current) return;
+    const next = { ...current, ...patch };
+    this.user.set(next);
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+    } catch {
+      // Sem localStorage: vale só nesta sessão.
+    }
   }
 
   logout(): void {

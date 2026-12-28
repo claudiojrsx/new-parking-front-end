@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PublicParkingLotResponse, PublicParkingSearchParams } from '../shared/models';
 
-/** Busca pública de estacionamentos (sem login): GET /public/parking-lots. */
+/** Busca pública de locais (sem login): GET /public/parking-lots. */
 @Injectable({ providedIn: 'root' })
 export class PublicParkingService {
   private readonly http = inject(HttpClient);
@@ -12,6 +12,7 @@ export class PublicParkingService {
 
   search(params: PublicParkingSearchParams): Observable<PublicParkingLotResponse[]> {
     let httpParams = new HttpParams();
+    if (params.type) httpParams = httpParams.set('type', params.type);
     if (params.search?.trim()) httpParams = httpParams.set('search', params.search.trim());
     if (params.neighborhood?.trim())
       httpParams = httpParams.set('neighborhood', params.neighborhood.trim());
@@ -23,11 +24,25 @@ export class PublicParkingService {
     if (params.radiusKm !== undefined) httpParams = httpParams.set('radiusKm', params.radiusKm);
     if (params.onlyAvailable) httpParams = httpParams.set('onlyAvailable', true);
     if (params.onlyOpenNow) httpParams = httpParams.set('onlyOpenNow', true);
+    if (params.onlyWithCoupon) httpParams = httpParams.set('onlyWithCoupon', true);
+    if (params.onlyHappeningToday)
+      httpParams = httpParams.set('onlyHappeningToday', true);
     if (params.amenities?.length)
       httpParams = httpParams.set('amenities', params.amenities.join(','));
     if (params.sort) httpParams = httpParams.set('sort', params.sort);
+    if (params.minRating !== undefined) httpParams = httpParams.set('minRating', params.minRating);
 
     return this.http.get<PublicParkingLotResponse[]>(this.baseUrl, { params: httpParams });
+  }
+
+  /**
+   * Favoritos do aparelho (GET /public/parking-lots/by-ids): os ativos da
+   * lista de ids, na ordem pedida. Id que não volta = desativado/excluído
+   * (o chamador limpa o favorito morto).
+   */
+  getByIds(ids: string[]): Observable<PublicParkingLotResponse[]> {
+    const params = new HttpParams().set('ids', ids.join(','));
+    return this.http.get<PublicParkingLotResponse[]>(`${this.baseUrl}/by-ids`, { params });
   }
 
   /** Detalhe público compartilhável (GET /public/parking-lots/{id}); 404 se inativo/inexistente. */

@@ -20,12 +20,15 @@
   max-width: 62ch;
 }
 
-/* ---------- filtros ---------- */
+/* ---------- filtros ----------
+   Organizados em linhas agrupadas dentro do cartão:
+   1) busca em destaque + localização; 2) selects de refino em grade
+   alinhada; 3) atalhos liga/desliga em pílulas + limpar;
+   4) comodidades em bloco próprio, separado por linha tracejada. */
 
 .filters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.9rem;
+  gap: 1rem;
   padding: 1.1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -37,33 +40,82 @@
   margin: 0;
 }
 
-.filter-search {
-  grid-column: 1 / -1;
+/* linha principal */
+.filters-main {
+  display: grid;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+.btn-location {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+/* selects de refino: grade uniforme */
+.filters-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+/* atalhos liga/desliga em pílulas */
+.filters-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
   cursor: pointer;
   font-weight: 600;
   font-size: 0.92rem;
   color: var(--text-2);
-  align-self: end;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--primary-dark);
+}
+
+.toggle:has(input:checked) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.toggle:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .toggle input {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
+  margin: 0;
   accent-color: var(--primary);
   cursor: pointer;
 }
 
-.btn-location {
-  align-self: end;
+.btn-clear-filters {
+  margin-left: auto;
   min-height: 38px;
+  color: var(--danger);
 }
 
 .reference-hint {
@@ -133,109 +185,6 @@
   height: 118px;
 }
 
-/* card de resultado (é um link para /estacionamento/:id) */
-.lot-card {
-  text-decoration: none;
-  display: grid;
-  gap: 0.35rem;
-  text-align: left;
-  width: 100%;
-  padding: 1.05rem 1.15rem;
-  font: inherit;
-  color: var(--text);
-  cursor: pointer;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-  animation: page-in 0.35s var(--ease-out) both;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.lot-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-hover);
-}
-
-.lot-card.is-selected {
-  border-color: var(--accent);
-  box-shadow:
-    0 0 0 1px var(--accent),
-    var(--shadow-hover);
-}
-
-.lot-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-
-.lot-name {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-  color: var(--primary-dark);
-}
-
-.distance-badge {
-  flex: none;
-  padding: 0.18rem 0.65rem;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid #e4d4b2;
-  color: #5a4520;
-  font-weight: 700;
-  font-size: 0.82rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.lot-address {
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.lot-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.3rem;
-}
-
-.spots-chip,
-.price-chip {
-  padding: 0.22rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.83rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.spots-chip {
-  background: var(--success-soft);
-  color: var(--success);
-  border: 1px solid var(--success-border);
-}
-
-.spots-chip.is-full {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border-color: var(--danger-border);
-}
-
-.price-chip {
-  background: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid #d7e3eb;
-}
-
-.lot-hours {
-  margin-top: 0.15rem;
-}
-
 .state-card {
   padding: 1.8rem 1.3rem;
   text-align: center;
@@ -251,13 +200,12 @@
 }
 
 @media (min-width: 640px) {
-  .filters {
-    grid-template-columns: 2fr 1fr 1fr 1fr auto auto auto;
-    align-items: end;
+  .filters-main {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .filter-search {
-    grid-column: auto;
+  .filters-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .map {
@@ -282,19 +230,12 @@
   }
 }
 
-/* foto de capa do card da lista */
-.lot-photo {
-  aspect-ratio: 16 / 8;
-  margin: -1.05rem -1.15rem 0.35rem;
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-
-
-/* filtro de comodidades: linha inteira dos filtros */
+/* filtro de comodidades: bloco próprio, separado dos demais */
 .filter-amenities {
-  grid-column: 1 / -1;
   display: grid;
-  gap: 0.45rem;
+  gap: 0.55rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border-strong);
 }
 
 .filter-amenities-label {
@@ -303,6 +244,143 @@
   color: var(--text-2);
 }
 
-.lot-amenities {
-  margin-top: 0.3rem;
+/* filtro Só favoritos: checkbox no vermelho discreto do coração */
+.toggle-favorites input {
+  accent-color: var(--danger);
+}
+
+/* filtro Só com cupom: checkbox no champanhe do selo Tem cupom */
+.toggle-coupon input {
+  accent-color: var(--accent-ink);
+}
+
+/* filtro Acontecendo hoje: checkbox no champanhe do selo Hoje/Agora */
+.toggle-events input {
+  accent-color: var(--accent-ink);
+}
+
+/* ---------- abas de tipo (Todos · Estacionamentos · Quiosques · Bares) ---------- */
+
+.type-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.type-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.type-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.type-tab:hover {
+  background: var(--surface-2);
+  color: var(--primary-dark);
+}
+
+.type-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.type-tab.is-active app-place-type-icon {
+  color: var(--accent);
+}
+
+/* legenda discreta dos pinos por tipo, sob o mapa */
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0.55rem 0.2rem 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.legend-pin {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--primary);
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(19 40 58 / 0.3);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* a letra gira de volta para ficar de pé dentro do pino */
+.legend-pin > span {
+  transform: rotate(45deg);
+}
+
+.map-legend .legend-pin.is-kiosk {
+  background: #8a6a33;
+}
+
+.map-legend .legend-pin.is-bar {
+  background: var(--primary-dark);
+}
+
+@media (max-width: 560px) {
+  .btn-clear-filters {
+    margin-left: 0;
+  }
+
+  .btn-location {
+    width: 100%;
+  }
+
+  .type-tab {
+    padding: 0.4rem 0.45rem;
+    font-size: 0.85rem;
+    gap: 0.32rem;
+  }
+
+  /* sem ícone no celular: as 4 abas cabem sem rolar nem estourar */
+  .type-tab app-place-type-icon {
+    display: none;
+  }
 }

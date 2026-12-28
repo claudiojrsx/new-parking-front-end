@@ -1,5 +1,5 @@
 /* ============================================================
-   Parking — design system
+   Maré — design system (código interno mantém nomes Parking)
    Tema claro elegante (direção do Claudio): azul-petróleo
    profundo + champanhe sobre neutros frios. Contenção:
    bordas hairline, sombras discretas, movimento suave.
@@ -199,6 +199,8 @@ a {
   border: 1px solid rgb(198 165 107 / 0.5);
 }
 
+.brand-mark svg { display:block; }
+
 .brand-dot {
   color: var(--accent);
 }
@@ -331,7 +333,8 @@ a {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: 40px;
   padding: 0.55rem 0.78rem;
@@ -346,18 +349,21 @@ a {
 }
 
 .field input:hover,
-.field select:hover {
+.field select:hover,
+.field textarea:hover {
   border-color: var(--faint);
 }
 
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: var(--ring);
 }
 
-.field input::placeholder {
+.field input::placeholder,
+.field textarea::placeholder {
   color: var(--faint);
 }
 
@@ -374,6 +380,11 @@ a {
   color: var(--danger);
   font-size: 0.83rem;
   margin-top: 0.3rem;
+}
+
+.field textarea {
+  resize: vertical;
+  line-height: 1.5;
 }
 
 input[type="number"] {
@@ -720,6 +731,16 @@ input[type="number"] {
   background: #8b97a1;
 }
 
+/* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
+   bar azul-marinho (legenda sob o mapa da busca) */
+.parking-pin.is-kiosk {
+  background: #8a6a33;
+}
+
+.parking-pin.is-bar {
+  background: var(--primary-dark);
+}
+
 .parking-pin.is-selected {
   background: var(--primary-dark);
   transform: rotate(-45deg) scale(1.16);
@@ -791,9 +812,31 @@ input[type="number"] {
   font-size: 0.88rem;
 }
 
+.parking-popup .popup-type {
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .parking-popup .popup-open {
   color: var(--success);
   font-weight: 700;
+}
+
+.parking-popup .popup-coupon {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.parking-popup .popup-event {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.parking-popup .popup-event.is-ongoing {
+  color: var(--success);
 }
 
 .parking-popup .popup-closed {
@@ -807,3 +850,118 @@ input[type="number"] {
   font-weight: 700;
   color: var(--primary);
 }
+
+/* popup do pino: "Ver detalhes" + coração de favoritar */
+.parking-popup .popup-actions .popup-link {
+  margin-top: 0;
+}
+
+.parking-popup .popup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.55rem;
+}
+
+.parking-popup .popup-favorite {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.parking-popup .popup-favorite svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+}
+
+.parking-popup .popup-favorite:hover {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.parking-popup .popup-favorite.is-favorite {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.parking-popup .popup-favorite.is-favorite svg {
+  fill: currentColor;
+}
+
+/* ---------- formulário do dono: tipo, tags e seletores ----------
+   (no global para o CSS do componente não estourar o budget;
+   classes exclusivas do formulário de cadastro/edição) */
+.type-chooser{display:grid;gap:.9rem;margin-bottom:.8rem}
+@media(min-width:640px){.type-chooser{grid-template-columns:repeat(3,1fr)}}
+.type-card{display:grid;justify-items:start;gap:.45rem;padding:1.2rem 1.15rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);font:inherit;text-align:left;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;-webkit-tap-highlight-color:transparent}
+.type-card:hover{border-color:var(--accent);box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+.type-card-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary)}
+.type-card-icon.is-kiosk{background:var(--accent-soft);color:var(--accent-ink)}
+.type-card-icon.is-bar{background:#e8ecf0;color:var(--primary-dark)}
+.type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--primary-dark)}
+.type-card-hint{font-size:.9rem;line-height:1.5}
+.type-chooser-note{margin:0}
+.type-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:1.15rem;padding:.7rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.type-summary-text strong{color:var(--primary-dark)}
+.btn-change-type{min-height:36px}
+.tags-field,.selector-field{margin-bottom:1.2rem}
+.tags-title,.selector-title{margin:0 0 .3rem;font-weight:600;font-size:.85rem;color:var(--text-2)}
+.tags-hint,.selector-hint{margin:0 0 .6rem}
+.tags-list{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .65rem;padding:0;list-style:none}
+.tag-item{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .45rem .28rem .75rem;border-radius:999px;background:var(--primary-soft);border:1px solid #d7e3eb;color:var(--primary);font-size:.86rem;font-weight:700}
+.tag-remove{display:grid;place-items:center;width:22px;height:22px;padding:0;border:none;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.tag-remove:hover{background:rgb(36 80 107/.14)}
+.tags-add{display:flex;gap:.55rem;align-items:flex-start}
+.tags-input{flex:1 1 auto;margin:0}
+.tags-add .btn{flex:none;min-height:40px}
+.selector-options{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.55rem}
+.selector-option{min-height:40px;padding:.45rem .95rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.selector-option:hover{border-color:var(--primary);color:var(--primary)}
+.selector-option.is-active{background:var(--primary);border-color:var(--primary);color:#fff}
+.selector-price{letter-spacing:.08em}
+
+/* ---------- reservas (selo de status e card, Minhas reservas + dono) ---------- */
+
+.status-badge {
+  display: inline-flex; align-items: center; flex: none;
+  padding: 0.22rem 0.7rem; border-radius: 999px;
+  font-size: 0.83rem; font-weight: 700; white-space: nowrap;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-2);
+}
+.status-badge.is-pending { background: var(--accent-soft); border-color: #e4d4b2; color: var(--accent-ink); }
+.status-badge.is-confirmed { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+.status-badge.is-completed { background: var(--primary-soft); border-color: #d7e3eb; color: var(--primary); }
+.status-badge.is-rejected,
+.status-badge.is-no-show { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+.status-badge.is-cancelled,
+.status-badge.is-expired { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+
+.reservation-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+.reservation-top h3 { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.reservation-meta {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.35rem 0.9rem; margin: 0.6rem 0 0;
+  color: var(--text-2); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.reservation-note { margin: 0.5rem 0 0; overflow-wrap: anywhere; }
+.reservation-reason { margin: 0.5rem 0 0; color: var(--danger); overflow-wrap: anywhere; }
+.reservation-card .small { margin: 0.5rem 0 0; }
+.reservation-card .alert { margin-top: 0.7rem; }
+.reservation-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }

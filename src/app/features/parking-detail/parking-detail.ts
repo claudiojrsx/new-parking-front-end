@@ -16,27 +16,49 @@ import * as L from 'leaflet';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
+import { MetricsService } from '../../core/metrics.service';
+import { ParkingLotEventType } from '../../shared/models';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips } from '../../shared/amenities';
 import { OpeningBadge } from '../../shared/opening-badge';
 import { DAY_NAMES, WEEK_ORDER, openingDayLabel, todayInSaoPaulo } from '../../shared/opening-hours';
-import { ParkingPhoto } from '../../shared/parking-photo';
+import { PhotoCarousel } from '../../shared/photo-carousel';
+import { RatingStars } from '../../shared/rating-stars';
+import { FavoriteButton } from '../../shared/favorite-button';
+import { VerifiedBadge } from '../../shared/approval';
+import {
+  LiveStatusChip,
+  PlaceTags,
+  PlaceTypeBadge,
+  placeTypeMeta,
+  priceLevelLabel,
+} from '../../shared/place-type';
+import { formatPostalCode, postalCodeDigits } from '../../shared/postal-code';
+import { ReviewsSection } from './reviews-section';
+import { MenuSection } from './menu-section';
+import { CameraSection } from './camera-section';
+import { CouponSection } from './coupon-section';
+import { EventSection } from './event-section';
+import { ReservationSection } from './reservation-section';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 
 /**
- * Página pública compartilhável de um estacionamento (/estacionamento/:id),
- * sem login: foto, aberto agora, horários da semana, preços, vagas,
- * mini-mapa e ações (como chegar, WhatsApp, ligar, compartilhar).
+ * Página pública compartilhável de um local (/local/:id; o alias legado
+ * /estacionamento/:id abre a mesma página), sem login: galeria de fotos,
+ * aberto agora, horários da semana e ações (como chegar, WhatsApp, ligar,
+ * compartilhar). Estacionamento mostra preços e vagas; quiosque/bar
+ * mostram descrição, tags, faixa de preço e movimento agora.
  */
 @Component({
   selector: 'app-parking-detail',
-  imports: [RouterLink, ParkingPhoto, OpeningBadge, AmenityChips],
+  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, VerifiedBadge],
   templateUrl: './parking-detail.html',
   styleUrl: './parking-detail.css',
 })
 export class ParkingDetail implements OnInit, OnDestroy {
   private readonly publicParking = inject(PublicParkingService);
+  private readonly metrics = inject(MetricsService);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
 
@@ -50,6 +72,20 @@ export class ParkingDetail implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly linkCopied = signal(false);
   readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+
+  /** Selo/rótulo do tipo do local carregado. */
+  readonly typeMeta = computed(() => placeTypeMeta(this.lot()?.type));
+  /** Faixa de preço "$"–"$$$$" (quiosque/bar); null = não informada. */
+  readonly priceLevel = computed(() => priceLevelLabel(this.lot()?.priceLevel));
+  /** CEP "00000-000" junto ao endereço; null = não informado. */
+  readonly postalCodeLabel = computed(() => {
+    const postalCode = this.lot()?.postalCode?.trim();
+    if (!postalCode) return null;
+    // A API já normaliza; formatar de novo só protege exibição legada.
+    return postalCodeDigits(postalCode).length === 8
+      ? formatPostalCode(postalCode)
+      : postalCode;
+  });
 
   /** Horários da semana (segunda a domingo) com o dia de hoje marcado. */
   readonly weekHours = computed(() => {
@@ -106,17 +142,20 @@ export class ParkingDetail implements OnInit, OnDestroy {
       next: (lot) => {
         this.lot.set(lot);
         this.state.set('ready');
-        this.title.setTitle(`${lot.name} · Parking`);
+        // Métrica: detalhe aberto (deduplicado por sessão; o dono logado
+        // não conta nos próprios locais).
+        this.metrics.recordDetailView(lot.id);
+        this.title.setTitle(`${lot.name} · Maré`);
       },
       error: (err: unknown) => {
         if (err instanceof HttpErrorResponse && err.status === 404) {
           this.state.set('not-found');
-          this.title.setTitle('Estacionamento não encontrado · Parking');
+          this.title.setTitle('Local não encontrado · Maré');
           return;
         }
         this.state.set('error');
         this.error.set(
-          apiErrorMessage(err, 'Não foi possível carregar o estacionamento agora.'),
+          apiErrorMessage(err, 'Não foi possível carregar o local agora.'),
         );
       },
     });
@@ -139,8 +178,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
       keyboard: true,
       icon: L.divIcon({
         className: 'parking-pin-wrap',
-        // HTML estático (só classes nossas) — nenhum dado do usuário entra aqui.
-        html: '<span class="parking-pin is-selected"><span>P</span></span>',
+        // HTML estático (só classes nossas e a letra do tipo) — nenhum
+        // dado do usuário entra aqui.
+        html: `<span class="parking-pin ${placeTypeMeta(lot.type).pinClass} is-selected"><span>${placeTypeMeta(lot.type).pinLetter}</span></span>`,
         iconSize: [36, 44],
         iconAnchor: [18, 42],
       }),
@@ -149,20 +189,44 @@ export class ParkingDetail implements OnInit, OnDestroy {
     requestAnimationFrame(() => this.map?.invalidateSize());
   }
 
+  /** Métrica de clique (como chegar/WhatsApp/ligar); nunca bloqueia o link. */
+  /** Média/contagem frescas vindas da seção de avaliações. */
+  onReviewsSummaryChanged(summary: { averageRating: number | null; reviewCount: number }): void {
+    this.lot.update((lot) =>
+      lot ? { ...lot, averageRating: summary.averageRating, reviewCount: summary.reviewCount } : lot,
+    );
+  }
+
+  trackClick(type: ParkingLotEventType): void {
+    const lot = this.lot();
+    if (lot) this.metrics.recordClick(lot.id, type);
+  }
+
   // ----- compartilhar -----
 
   private shareUrl(): string {
-    return window.location.href;
+    // Link canônico genérico, mesmo se a página foi aberta pelo alias
+    // legado /estacionamento/:id.
+    const lot = this.lot();
+    return lot
+      ? `${window.location.origin}/local/${lot.id}`
+      : window.location.href;
+  }
+
+  private shareText(lot: PublicParkingLotResponse): string {
+    const typeLabel = placeTypeMeta(lot.type).label.toLowerCase();
+    return `${lot.name} — ${typeLabel}${lot.neighborhood ? ` no bairro ${lot.neighborhood}` : ''}`;
   }
 
   async share(): Promise<void> {
     const lot = this.lot();
     if (!lot) return;
+    this.metrics.recordClick(lot.id, 'shareClick');
     if (this.canShare) {
       try {
         await navigator.share({
-          title: `${lot.name} · Parking`,
-          text: `${lot.name} — estacionamento em Santos${lot.neighborhood ? ` (${lot.neighborhood})` : ''}`,
+          title: `${lot.name} · Maré`,
+          text: this.shareText(lot),
           url: this.shareUrl(),
         });
         return;
@@ -174,11 +238,13 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   async copyLink(): Promise<void> {
+    const lot = this.lot();
+    if (lot) this.metrics.recordClick(lot.id, 'shareClick');
     try {
       await navigator.clipboard.writeText(this.shareUrl());
     } catch {
       // Sem permissão de clipboard: seleciona via prompt como último recurso.
-      window.prompt('Copie o link do estacionamento:', this.shareUrl());
+      window.prompt('Copie o link do local:', this.shareUrl());
       return;
     }
     this.linkCopied.set(true);
@@ -189,7 +255,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
   whatsAppShareUrl(): string | null {
     const lot = this.lot();
     if (!lot) return null;
-    const text = `${lot.name} — estacionamento em Santos${lot.neighborhood ? ` (${lot.neighborhood})` : ''}: ${this.shareUrl()}`;
+    const text = `${this.shareText(lot)}: ${this.shareUrl()}`;
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   }
 

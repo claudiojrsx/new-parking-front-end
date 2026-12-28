@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api-error';
+import { AccountSyncService } from '../../../core/account-sync.service';
 import { AuthService } from '../../../core/auth.service';
 
 @Component({
@@ -13,7 +14,17 @@ import { AuthService } from '../../../core/auth.service';
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly accountSync = inject(AccountSyncService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Para onde voltar depois de entrar (ex.: o local do cupom). */
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+  /** Veio do guard de /admin deslogado: explica por que caiu no login. */
+  readonly adminNotice =
+    this.route.snapshot.queryParamMap.get('aviso') === 'admin-login'
+      ? 'O painel de administração é só para contas administradoras da Maré. Entre com uma conta administradora para continuar.'
+      : null;
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -31,7 +42,12 @@ export class Login {
     this.loading.set(true);
     this.error.set(null);
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigate(['/meus-estacionamentos']),
+      // A migração do aparelho roda em segundo plano (AccountSync);
+      // aqui só escolhemos o destino: returnUrl, dono ou conta.
+      next: () =>
+        void this.accountSync
+          .destinationAfterAuth(this.returnUrl)
+          .then((destination) => this.router.navigateByUrl(destination)),
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(apiErrorMessage(err, 'Não foi possível entrar. Confira e-mail e senha.'));

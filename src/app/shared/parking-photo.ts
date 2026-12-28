@@ -13,8 +13,8 @@ export function resolvePhotoUrl(photoUrl: string | null | undefined): string | n
 }
 
 /**
- * Foto de capa do estacionamento, com placeholder elegante no tema
- * (gradiente azul-petróleo/champanhe com a marca "P") quando não há foto
+ * Foto de capa do local, com placeholder elegante no tema
+ * (gradiente azul-petróleo/champanhe com a onda do Maré) quando não há foto
  * ou a imagem falha ao carregar. O tamanho quem manda é a classe do
  * componente pai (card, detalhe, preview do formulário).
  */
@@ -31,7 +31,7 @@ export function resolvePhotoUrl(photoUrl: string | null | undefined): string | n
       />
     } @else {
       <span class="photo-placeholder" role="img" [attr.aria-label]="'Sem foto de ' + name()">
-        <span class="photo-placeholder-mark" aria-hidden="true">P</span>
+        <span class="photo-placeholder-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4"/><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55"/></svg></span>
       </span>
     }
   `,

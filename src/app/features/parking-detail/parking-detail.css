@@ -1,4 +1,4 @@
-/* Página pública compartilhável do estacionamento — mesmo tema claro. */
+/* Página pública compartilhável do local — mesmo tema claro. */
 
 .detail-page {
   max-width: 880px;
@@ -238,13 +238,55 @@
   }
 }
 
-/* comodidades do detalhe */
-.detail-amenities {
-  margin-top: 1.2rem;
-}
+/* comodidades do detalhe (respiro ajustado pelo Claudio — preservar) */
+.detail-amenities { margin-top: 1.2rem; margin-bottom: 0.82rem; }
 
 .detail-amenities h2 {
   margin: 0 0 0.6rem;
   font-size: 1.02rem;
   font-weight: 700;
+}
+
+.detail-rating {
+  margin: 0 0 0.8rem;
+}
+
+/* descrição, tags, faixa de preço e movimento (quiosque/bar) */
+.detail-description {
+  margin: 0 0 0.85rem;
+  color: var(--text-2);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.detail-tags {
+  margin-bottom: 0.95rem;
+}
+
+.detail-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.detail-price-level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.detail-price-level strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+
+.detail-type-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.55rem;
 }

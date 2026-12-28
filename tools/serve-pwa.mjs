@@ -1,6 +1,9 @@
 // Serve o build de produção do Parking (com service worker) na porta 4200
 // e repassa as chamadas da API para http://localhost:5096 — o mesmo papel
 // do proxy.conf.json no desenvolvimento, mas para o build de produção.
+// Inclui o hub de tempo real (/hubs/realtime, SignalR): a negociação e
+// os transportes HTTP passam pelo proxy comum e o upgrade de WebSocket
+// é repassado cru (TCP) para a API, sem dependência nova.
 //
 // É o que permite testar o PWA instalável de verdade:
 //   API na 5096 + npm run start:pwa + ngrok http 4200
@@ -12,13 +15,15 @@
 
 import { createServer, request as httpRequest } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { connect as netConnect } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { connect as tlsConnect } from 'node:tls';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../dist/parking-frontend/browser/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 4200);
 const API_URL = new URL(process.env.API_URL ?? 'http://localhost:5096');
-const API_PREFIXES = ['/auth', '/parking-lots', '/public', '/uploads'];
+const API_PREFIXES = ['/auth', '/parking-lots', '/public', '/me', '/uploads', '/admin-api', '/hubs'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -68,6 +73,55 @@ function proxyToApi(req, res) {
     );
   });
   req.pipe(proxyReq);
+}
+
+/**
+ * Upgrade de WebSocket do hub de tempo real (/hubs/*): repassa a
+ * conexão crua para a API — reescreve a linha do pedido e os headers
+ * originais (trocando só o Host) e depois liga os dois sockets um no
+ * outro. O access_token da query vai intacto, como o SignalR mandou.
+ * Upgrade fora de /hubs não existe neste servidor: fecha.
+ */
+function proxyUpgrade(req, socket, head) {
+  const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+  if (pathname !== '/hubs' && !pathname.startsWith('/hubs/')) {
+    socket.destroy();
+    return;
+  }
+
+  const isTls = API_URL.protocol === 'https:';
+  const port = Number(API_URL.port || (isTls ? 443 : 80));
+  const upstream = isTls
+    ? tlsConnect({ host: API_URL.hostname, port, servername: API_URL.hostname })
+    : netConnect({ host: API_URL.hostname, port });
+
+  let connected = false;
+  upstream.on('connect', () => {
+    connected = true;
+    const headers = [];
+    for (let i = 0; i + 1 < req.rawHeaders.length; i += 2) {
+      const name = req.rawHeaders[i];
+      const value = name.toLowerCase() === 'host' ? API_URL.host : req.rawHeaders[i + 1];
+      headers.push(`${name}: ${value}`);
+    }
+    upstream.write(
+      `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n${headers.join('\r\n')}\r\n\r\n`,
+    );
+    if (head && head.length > 0) upstream.write(head);
+    socket.pipe(upstream);
+    upstream.pipe(socket);
+  });
+  upstream.on('error', () => {
+    if (!connected && socket.writable) {
+      socket.end(
+        'HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n' +
+          `Não consegui falar com a API em ${API_URL.origin}. Ela está rodando no perfil http (porta 5096)?`,
+      );
+    } else {
+      socket.destroy();
+    }
+  });
+  socket.on('error', () => upstream.destroy());
 }
 
 async function serveFile(res, filePath, pathname) {
@@ -124,8 +178,12 @@ const server = createServer(async (req, res) => {
   }
 });
 
+// WebSocket do tempo real não passa pelo handler HTTP comum:
+// o Node entrega o upgrade aqui, com o socket cru.
+server.on('upgrade', proxyUpgrade);
+
 server.listen(PORT, () => {
   console.log(`Parking (build de produção + PWA) em http://localhost:${PORT}`);
-  console.log(`Proxy da API: ${API_PREFIXES.join(', ')} -> ${API_URL.origin}`);
+  console.log(`Proxy da API: ${API_PREFIXES.join(', ')} -> ${API_URL.origin} (WebSocket em /hubs)`);
   console.log('Para instalar no celular: ngrok http ' + PORT + ' e abra a URL https no Chrome do aparelho.');
 });

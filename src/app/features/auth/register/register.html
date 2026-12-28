@@ -1,13 +1,13 @@
 <main class="auth-page">
-  <aside class="auth-showcase" aria-hidden="true">
-    <div class="brand">
-      <span class="brand-mark">P</span>
-      <span>Parking<span class="brand-dot">.</span></span>
-    </div>
+  <aside class="auth-showcase">
+    <a class="brand" routerLink="/" aria-label="Maré — voltar para a busca">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4"/><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55"/></svg></span>
+      <span>Maré<span class="brand-dot">.</span></span>
+    </a>
 
     <div class="auth-hero">
-      <h2>Suas vagas,<br />sob <em>controle</em>.</h2>
-      <p>Preço, disponibilidade e ocupação dos seus estacionamentos em tempo real, direto do celular — sem planilha e sem achismo.</p>
+      <h2>Guarde cupons e favoritos,<br />ou cuide do <em>seu local</em>.</h2>
+      <p>Uma conta só para os dois lados da Maré: visitante guarda cupons, favoritos e avaliações em qualquer aparelho; dono gerencia estacionamento, quiosque ou bar.</p>
     </div>
 
     <svg class="auth-bays" viewBox="0 0 470 196" fill="none" role="presentation">
@@ -61,7 +61,35 @@
   <section class="auth-panel">
     <div class="auth-card">
       <h1>Criar conta</h1>
-      <p class="muted">Cadastre-se para anunciar e gerenciar seus estacionamentos.</p>
+      <p class="muted">Guarde cupons e favoritos para não perder — ou cadastre seu local: estacionamento, quiosque de praia ou bar. O que você já pegou neste aparelho vem junto.</p>
+
+      <fieldset class="account-type">
+        <legend>Como você vai usar a Maré?</legend>
+        <div class="account-type-grid">
+          <label class="account-type-card" [class.is-selected]="accountType() === 'visitor'">
+            <input
+              type="radio"
+              name="accountType"
+              value="visitor"
+              [checked]="accountType() === 'visitor'"
+              (change)="selectAccountType('visitor')"
+            />
+            <strong>Sou visitante</strong>
+            <span>Cupons, favoritos e avaliações em qualquer aparelho. Conta criada na hora, sem análise.</span>
+          </label>
+          <label class="account-type-card" [class.is-selected]="accountType() === 'owner'">
+            <input
+              type="radio"
+              name="accountType"
+              value="owner"
+              [checked]="accountType() === 'owner'"
+              (change)="selectAccountType('owner')"
+            />
+            <strong>Tenho um estabelecimento</strong>
+            <span>Quero cadastrar meu local na Maré. Passa por uma análise rápida antes de liberar o cadastro.</span>
+          </label>
+        </div>
+      </fieldset>
 
     @if (error()) {
       <p class="alert alert-error" role="alert">
@@ -101,11 +129,23 @@
           }
         </label>
 
+        @if (accountType() === 'owner') {
+          <section class="owner-fields" aria-label="Dados do estabelecimento">
+            <h2>Seu estabelecimento</h2>
+            <p class="muted small">
+              A administração confere esses dados numa análise rápida. Depois da
+              aprovação, você cadastra o local completo em Meus locais — e a conta
+              também guarda seus cupons, favoritos e avaliações.
+            </p>
+            <app-owner-request-fields [form]="ownerForm" />
+          </section>
+        }
+
         <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
           @if (loading()) {
             <span class="spinner" aria-hidden="true"></span> Criando conta…
           } @else {
-            Criar conta
+            {{ accountType() === 'owner' ? 'Criar conta e enviar solicitação' : 'Criar conta' }}
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
             </svg>
@@ -113,7 +153,8 @@
         </button>
       </form>
 
-      <p class="auth-switch">Já tem conta? <a routerLink="/login">Entrar</a></p>
+      <p class="auth-switch">Já tem conta? <a routerLink="/login" [queryParams]="returnUrl ? { returnUrl } : null">Entrar</a></p>
+      <p class="auth-switch">Conta é opcional: sem ela você pesquisa, favorita e pega cupom igual. <a routerLink="/privacidade">Como cuidamos dos seus dados</a></p>
     </div>
   </section>
 </main>

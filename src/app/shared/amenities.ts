@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
+import type { PlaceType } from './place-type';
 
 /** Códigos de comodidade da API (lista fechada, espelha o backend). */
 export type AmenityCode =
@@ -10,7 +11,15 @@ export type AmenityCode =
   | 'evCharging'
   | 'accessible'
   | 'pix'
-  | 'creditCard';
+  | 'creditCard'
+  | 'beachService'
+  | 'showers'
+  | 'wifi'
+  | 'liveMusic'
+  | 'outdoorArea'
+  | 'petFriendly'
+  | 'kidsArea'
+  | 'tvSports';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -27,7 +36,33 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'accessible', label: 'Acessível' },
   { code: 'pix', label: 'Aceita Pix' },
   { code: 'creditCard', label: 'Aceita cartão' },
+  { code: 'beachService', label: 'Atendimento na areia' },
+  { code: 'showers', label: 'Ducha' },
+  { code: 'wifi', label: 'Wi-Fi' },
+  { code: 'liveMusic', label: 'Música ao vivo' },
+  { code: 'outdoorArea', label: 'Área externa' },
+  { code: 'petFriendly', label: 'Aceita pets' },
+  { code: 'kidsArea', label: 'Espaço kids' },
+  { code: 'tvSports', label: 'TV com jogos' },
 ];
+
+/** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
+export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
+  parking: ['covered', 'cameras', 'valet', 'motorcycles', 'evCharging', 'accessible', 'pix', 'creditCard'],
+  beachKiosk: ['beachService', 'showers', 'wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
+  bar: ['wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'tvSports', 'accessible', 'pix', 'creditCard'],
+};
+
+/**
+ * Opções de comodidade de um tipo, na ordem de exibição do tipo.
+ * Sem tipo (aba "Todos" da busca), devolve a união de todas.
+ */
+export function amenityOptionsFor(type: PlaceType | null): AmenityOption[] {
+  if (!type) return AMENITIES;
+  return AMENITY_CODES_BY_TYPE[type].map(
+    (code) => AMENITIES.find((amenity) => amenity.code === code)!,
+  );
+}
 
 export function amenityLabel(code: string): string {
   return AMENITIES.find((amenity) => amenity.code === code)?.label ?? code;
@@ -44,7 +79,7 @@ export function amenityLabel(code: string): string {
   selector: 'app-amenity-chips',
   template: `
     @if (selectable()) {
-      @for (option of AMENITIES; track option.code) {
+      @for (option of options(); track option.code) {
         <button
           type="button"
           class="amenity-chip is-toggle"
@@ -106,6 +141,37 @@ export function amenityLabel(code: string): string {
           }
           @case ('creditCard') {
             <rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" />
+          }
+          @case ('beachService') {
+            <path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z" /><path d="M12 12v6a2.5 2.5 0 0 0 5 0" />
+          }
+          @case ('showers') {
+            <path d="M5 21V6a3 3 0 0 1 3-3h7" /><path d="M11 7h8" />
+            <path d="M13 11v.01M17 11v.01M15 14v.01M13 17v.01M17 17v.01" />
+          }
+          @case ('wifi') {
+            <path d="M2.5 9a15 15 0 0 1 19 0" /><path d="M5.5 12.5a10 10 0 0 1 13 0" />
+            <path d="M8.6 16a5 5 0 0 1 6.8 0" /><path d="M12 19.5v.01" />
+          }
+          @case ('liveMusic') {
+            <path d="M9 18V6l10-2v11" /><circle cx="6.5" cy="18" r="2.5" />
+            <circle cx="16.5" cy="15" r="2.5" />
+          }
+          @case ('outdoorArea') {
+            <circle cx="17" cy="6" r="3" /><path d="M3 20h18" />
+            <path d="M6 20v-6M6 14l-2.5-3M6 14l2.5-3" />
+          }
+          @case ('petFriendly') {
+            <circle cx="7" cy="8" r="1.8" /><circle cx="12" cy="6" r="1.8" />
+            <circle cx="17" cy="8" r="1.8" />
+            <path d="M12 11c3 0 5.5 2.6 5.5 5.2 0 1.8-1.3 3-3.2 3-1 0-1.5-.4-2.3-.4s-1.3.4-2.3.4c-1.9 0-3.2-1.2-3.2-3C6.5 13.6 9 11 12 11Z" />
+          }
+          @case ('kidsArea') {
+            <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3Z" />
+          }
+          @case ('tvSports') {
+            <rect x="3" y="6" width="18" height="12" rx="2" />
+            <circle cx="12" cy="12" r="3" /><path d="M9 21h6" />
           }
         }
       </svg>
@@ -172,13 +238,14 @@ export function amenityLabel(code: string): string {
   imports: [NgTemplateOutlet],
 })
 export class AmenityChips {
-  protected readonly AMENITIES = AMENITIES;
   protected readonly amenityLabel = amenityLabel;
 
   /** Códigos exibidos (exibição) ou selecionados (seleção). */
   readonly amenities = input<readonly string[]>([]);
-  /** true = botões alternáveis com o catálogo inteiro. */
+  /** true = botões alternáveis com as opções de `options`. */
   readonly selectable = input(false);
+  /** Opções oferecidas na seleção (padrão: catálogo inteiro). */
+  readonly options = input<readonly AmenityOption[]>(AMENITIES);
   /** Limite de chips na exibição (0 = todos); o resto vira "+N". */
   readonly max = input(0);
 

@@ -319,11 +319,12 @@
   padding-top: 1rem;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .lot-card footer .btn {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .confirm-bar {
@@ -358,12 +359,38 @@
   }
 }
 
-/* foto de capa do card do dono */
+/* foto de capa do card do dono (+ selo com a quantidade da galeria) */
+.lot-photo-wrap {
+  margin: -1.35rem -1.35rem 0;
+}
+
 .lot-photo {
   aspect-ratio: 16 / 8;
-  margin: -1.35rem -1.35rem 0;
   border-radius: var(--radius) var(--radius) 0 0;
 }
+
+.lot-photo-wrap {
+  position: relative;
+  display: block;
+}
+
+.lot-photo-count {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(19 40 58 / 0.65);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 
 /* aberto agora no card do dono */
 .lot-opening {
@@ -377,3 +404,114 @@
 .lot-amenities {
   margin: 0.55rem 0 0.15rem;
 }
+
+.lot-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.55rem 0 0;
+}
+
+.lot-reviews-link {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+/* selo do tipo + bloco de movimento (quiosque/bar) */
+.lot-type {
+  margin-bottom: 0.45rem;
+}
+
+.live-block {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.live-title {
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.live-price {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+
+.live-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.btn-live {
+  min-height: 42px;
+  padding: 0.45rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-live:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-live.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn-live:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* aprovação: selo + orientação por status no card do dono */
+.lot-status-badges{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
+.arrival-notice{margin-bottom:1.15rem}
+.approval-note{display:grid;gap:.55rem;padding:.8rem .95rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);font-size:.9rem;line-height:1.5}
+.approval-note p{margin:0}
+.approval-note.is-pending{background:var(--accent-soft);border-color:#e4d4b2}
+.approval-note.is-approved{background:#eef6f1;border-color:var(--success-border)}
+.approval-note.is-rejected,.approval-note.is-suspended{background:var(--danger-soft);border-color:var(--danger-border)}
+.approval-reason{overflow-wrap:anywhere}
+.btn-resubmit{justify-self:start}
+.resubmit-confirm{display:grid;gap:.6rem}
+.resubmit-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+
+.empty-owner-summary {
+  max-width: 520px;
+  margin: 0 auto 1.4rem;
+  text-align: left;
+}
+
+.owner-access-note a {
+  font-weight: 700;
+}
+
+/* Badge de pedidos de reserva aguardando decisão (atalho Reservas). */
+.pending-reservations-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:999px;background:var(--accent);color:var(--primary-dark);font-size:.78rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}

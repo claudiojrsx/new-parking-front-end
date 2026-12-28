@@ -1,13 +1,31 @@
 <main class="page narrow">
-  <a class="back" routerLink="/meus-estacionamentos">
+  <a class="back" routerLink="/meus-locais">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
     </svg>
-    Meus estacionamentos
+    Meus locais
   </a>
   <p class="eyebrow">{{ editingId() ? 'Editar' : 'Novo cadastro' }}</p>
-  <h1>{{ editingId() ? 'Editar estacionamento' : 'Novo estacionamento' }}</h1>
-  <p class="muted form-intro">Dados, preços e vagas — você pode ajustar tudo depois.</p>
+  <h1>
+    @if (editingId() && placeType()) {
+      Editar {{ typeMeta().label.toLowerCase() }}
+    } @else if (editingId()) {
+      Editar local
+    } @else if (placeType()) {
+      Novo {{ typeMeta().label.toLowerCase() }}
+    } @else {
+      Novo local
+    }
+  </h1>
+  <p class="muted form-intro">
+    @if (!placeType() && !editingId()) {
+      Primeiro, que tipo de local você quer cadastrar?
+    } @else if (isParking()) {
+      Dados, preços e vagas — você pode ajustar tudo depois.
+    } @else {
+      Dados, faixa de preço e movimento — você pode ajustar tudo depois.
+    }
+  </p>
 
   @if (error()) {
     <p class="alert alert-error" role="alert">
@@ -18,24 +36,129 @@
     </p>
   }
 
+  @if (!editingId()) {
+    <p class="alert alert-success" role="status">
+      <span>Depois de cadastrar, o local <strong>aguarda a aprovação da administração</strong> antes de aparecer na busca pública. Você acompanha o status em Meus locais.</span>
+    </p>
+  } @else if (approvalStatus() && approvalStatus() !== 'approved') {
+    <div class="alert" [class.alert-error]="approvalStatus() === 'rejected' || approvalStatus() === 'suspended'" [class.alert-success]="approvalStatus() === 'pending'" role="status">
+      <span>
+        <app-approval-badge [status]="approvalStatus()!" />
+        {{ approvalHint() }}
+        @if (rejectionReason()) {
+          <br /><strong>Motivo {{ approvalStatus() === 'rejected' ? 'da recusa' : 'da suspensão' }}:</strong> {{ rejectionReason() }}
+        }
+        @if (approvalStatus() === 'rejected') {
+          <label class="resubmit-check">
+            <input type="checkbox" [checked]="resubmitAfterSave()" (change)="resubmitAfterSave.set($any($event.target).checked)" />
+            Ao salvar as correções, reenviar para aprovação
+          </label>
+        }
+      </span>
+    </div>
+  }
+
   @if (loading()) {
-    <div class="skeleton skeleton-form" aria-label="Carregando estacionamento"></div>
-  } @else {
+    <div class="skeleton skeleton-form" aria-label="Carregando local"></div>
+  } @else if (!placeType() && !editingId()) {
+    <div class="type-chooser" role="radiogroup" aria-label="Tipo de local">
+      @for (meta of placeTypes; track meta.type) {
+        <button
+          type="button"
+          class="type-card"
+          role="radio"
+          aria-checked="false"
+          (click)="chooseType(meta.type)">
+          <span class="type-card-icon {{ meta.pinClass }}">
+            <app-place-type-icon [type]="meta.type" [size]="26" />
+          </span>
+          <span class="type-card-label">{{ meta.label }}</span>
+          <span class="type-card-hint muted">{{ meta.hint }}</span>
+        </button>
+      }
+    </div>
+    <p class="muted small type-chooser-note">
+      O tipo é escolhido agora e não pode ser alterado depois do cadastro.
+    </p>
+  } @else if (placeType()) {
+    <div class="type-summary">
+      <span class="type-summary-text">
+        Tipo: <strong>{{ typeMeta().label }}</strong>
+        @if (editingId()) {
+          <span class="muted small">(não pode ser alterado)</span>
+        }
+      </span>
+      @if (!editingId()) {
+        <button type="button" class="btn btn-ghost btn-change-type" (click)="backToTypeChooser()">
+          Trocar tipo
+        </button>
+      }
+    </div>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <fieldset>
-        <legend><span class="legend-step" aria-hidden="true">1</span>Dados do estacionamento</legend>
+        <legend><span class="legend-step" aria-hidden="true">1</span>Dados do local</legend>
 
         <label class="field">
           <span>Nome *</span>
-          <input type="text" formControlName="name" placeholder="Ex.: Estacionamento Central" />
+          <input type="text" formControlName="name" [placeholder]="typeMeta().namePlaceholder" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <small class="field-error">Informe o nome (mínimo 2 letras).</small>
           }
         </label>
 
+        <div class="cep-field">
+          <div class="cep-row">
+            <label class="field cep-input">
+              <span>CEP</span>
+              <input
+                #postalCodeInput
+                id="postal-code"
+                name="postalCode"
+                type="text"
+                formControlName="postalCode"
+                placeholder="00000-000"
+                inputmode="numeric"
+                autocomplete="postal-code"
+                (input)="onPostalCodeInput($event)"
+                (keydown)="onPostalCodeKeydown($event)" />
+            </label>
+            <button
+              type="button"
+              class="btn btn-secondary cep-search"
+              [disabled]="searchingPostalCode() || saving()"
+              (click)="searchPostalCode()">
+              @if (searchingPostalCode()) {
+                <span class="spinner" aria-hidden="true"></span> Buscando...
+              } @else {
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                Buscar CEP
+              }
+            </button>
+          </div>
+          @if (form.controls.postalCode.touched && form.controls.postalCode.invalid) {
+            <small class="field-error">CEP incompleto: são 8 dígitos (ex.: 11010-000), ou deixe em branco.</small>
+          } @else if (postalCodeFeedback(); as feedback) {
+            <p
+              class="cep-feedback"
+              [class.is-error]="feedback.kind === 'error'"
+              [class.is-success]="feedback.kind === 'success'"
+              aria-live="polite">
+              {{ feedback.text }}
+            </p>
+          } @else {
+            <small class="muted cep-hint">
+              Opcional: ao completar o CEP, preenchemos rua e bairro e
+              posicionamos o pino no mapa. Só o CEP é enviado ao serviço de
+              consulta.
+            </small>
+          }
+        </div>
+
         <label class="field">
           <span>Endereço *</span>
-          <input type="text" formControlName="address" placeholder="Rua, número" />
+          <input #addressInput type="text" formControlName="address" placeholder="Rua, número" />
           @if (form.controls.address.touched && form.controls.address.invalid) {
             <small class="field-error">Informe o endereço.</small>
           }
@@ -57,53 +180,160 @@
           </label>
         </div>
 
-        <div class="photo-field">
-          <p class="photo-title" id="photo-title">Foto do estacionamento</p>
-          <div class="photo-row">
-            <app-parking-photo
-              class="photo-preview"
-              [photoUrl]="photoRemovalPending() ? null : currentPhotoUrl()"
-              [previewUrl]="photoPreviewUrl()"
-              [name]="form.controls.name.value || 'estacionamento'"
-            />
-            <div class="photo-actions">
-              <label class="btn btn-secondary photo-choose">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 16V4" /><path d="m6 10 6-6 6 6" /><path d="M4 20h16" />
+        <label class="field">
+          <span>Descrição</span>
+          <textarea
+            rows="3"
+            maxlength="600"
+            placeholder="Conte o que o visitante encontra aqui (opcional)"
+            [value]="description()"
+            (input)="onDescriptionInput($event)"></textarea>
+          <small class="muted">{{ description().length }}/600 caracteres</small>
+        </label>
+
+        <div class="tags-field">
+          <p class="tags-title" id="tags-title">Tags</p>
+          <p class="muted small tags-hint">
+            Até {{ maxTags }} tags curtas que descrevem o local
+            (ex.: música ao vivo, pé na areia, porções).
+          </p>
+          @if (tags().length > 0) {
+            <ul class="tags-list" aria-label="Tags adicionadas">
+              @for (tag of tags(); track tag) {
+                <li class="tag-item">
+                  {{ tag }}
+                  <button
+                    type="button"
+                    class="tag-remove"
+                    [attr.aria-label]="'Remover tag ' + tag"
+                    (click)="removeTag(tag)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <div class="tags-add">
+            <label class="field tags-input">
+              <span class="sr-only">Nova tag</span>
+              <input
+                type="text"
+                maxlength="30"
+                placeholder="Nova tag (2 a 30 caracteres)"
+                [value]="tagDraft()"
+                [disabled]="tags().length >= maxTags"
+                (input)="onTagDraftInput($event)"
+                (keydown)="onTagKeydown($event)" />
+            </label>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="tags().length >= maxTags || !tagDraft().trim()"
+              (click)="addTag()">
+              Adicionar
+            </button>
+          </div>
+          <small class="muted">{{ tags().length }}/{{ maxTags }} tags</small>
+          @if (tagError()) {
+            <small class="field-error" role="alert">{{ tagError() }}</small>
+          }
+        </div>
+
+        <div
+          class="photo-field"
+          [class.is-drag-over]="dragOver()"
+          (dragover)="onGalleryDragOver($event)"
+          (dragleave)="onGalleryDragLeave()"
+          (drop)="onGalleryDrop($event)"
+        >
+          <div class="photo-head">
+            <p class="photo-title" id="photo-title">Fotos do local</p>
+            <span class="photo-counter">{{ gallery().length }} de {{ maxPhotos }} fotos</span>
+          </div>
+          <p class="muted small photo-hint">
+            A primeira foto é a capa, que aparece na busca e nos cards. Adicione
+            até {{ maxPhotos }} fotos (JPEG, PNG ou WebP, até 5 MB cada) — pode
+            selecionar várias de uma vez ou arrastar para cá. Use as setas para
+            reordenar e a estrela para definir a capa. Tudo é aplicado ao salvar.
+          </p>
+
+          <div class="photo-grid">
+            @for (item of gallery(); track item.key; let i = $index) {
+              <figure class="photo-thumb">
+                <app-parking-photo
+                  class="photo-thumb-img"
+                  [photoUrl]="item.url"
+                  [previewUrl]="item.previewUrl"
+                  [name]="form.controls.name.value || 'local'"
+                />
+                @if (i === 0) {
+                  <span class="photo-cover-badge">Capa</span>
+                }
+                @if (item.file) {
+                  <span class="photo-new-badge">Nova</span>
+                }
+                <figcaption class="photo-thumb-actions">
+                  <button
+                    type="button"
+                    class="photo-action"
+                    [disabled]="i === 0"
+                    [attr.aria-label]="'Mover foto ' + (i + 1) + ' para a esquerda'"
+                    (click)="movePhoto(i, -1)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="photo-action"
+                    [disabled]="i === gallery().length - 1"
+                    [attr.aria-label]="'Mover foto ' + (i + 1) + ' para a direita'"
+                    (click)="movePhoto(i, 1)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+                  </button>
+                  @if (i > 0) {
+                    <button
+                      type="button"
+                      class="photo-action"
+                      [attr.aria-label]="'Definir foto ' + (i + 1) + ' como capa'"
+                      title="Definir como capa"
+                      (click)="makeCover(i)"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3Z" /></svg>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="photo-action photo-action-danger"
+                    [attr.aria-label]="'Remover foto ' + (i + 1)"
+                    (click)="removeGalleryItem(i)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                  </button>
+                </figcaption>
+              </figure>
+            }
+
+            @if (gallery().length < maxPhotos) {
+              <label class="photo-add">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14" /><path d="M5 12h14" />
                 </svg>
-                {{ currentPhotoUrl() || selectedPhoto() ? 'Trocar foto' : 'Escolher foto' }}
+                <span>Adicionar fotos</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
+                  multiple
                   aria-labelledby="photo-title"
-                  (change)="onPhotoSelected($event)"
+                  (change)="onPhotosSelected($event)"
                 />
               </label>
-              @if (selectedPhoto() || (currentPhotoUrl() && !photoRemovalPending())) {
-                <button type="button" class="btn btn-ghost btn-danger-text" (click)="removePhoto()">
-                  Remover foto
-                </button>
-              }
-              @if (photoRemovalPending()) {
-                <button type="button" class="btn btn-ghost" (click)="undoPhotoRemoval()">
-                  Desfazer remoção
-                </button>
-              }
-              <p class="muted small photo-hint">
-                JPEG, PNG ou WebP, até 5 MB. A foto é enviada ao salvar e aparece
-                na busca pública e nos seus cards.
-                @if (selectedPhoto(); as file) {
-                  <span class="photo-file-name">{{ file.name }}</span>
-                }
-                @if (photoRemovalPending()) {
-                  <span class="photo-file-name">A foto atual será removida ao salvar.</span>
-                }
-              </p>
-              @if (photoError()) {
-                <small class="field-error" role="alert">{{ photoError() }}</small>
-              }
-            </div>
+            }
           </div>
+
+          @if (photoError()) {
+            <small class="field-error" role="alert">{{ photoError() }}</small>
+          }
         </div>
 
         <div class="hours-field">
@@ -173,26 +403,27 @@
           <p class="amenities-title" id="amenities-title">Comodidades</p>
           <app-amenity-chips
             [selectable]="true"
+            [options]="amenityOptions()"
             [amenities]="selectedAmenities()"
             (toggle)="onAmenityToggle($event)"
             aria-labelledby="amenities-title"
           />
           <p class="muted small amenities-hint">
-            Marque o que o estacionamento oferece — vira filtro na busca pública.
+            Marque o que o local oferece — vira filtro na busca pública.
           </p>
         </div>
 
         <div class="location-picker">
           <p class="location-title" id="location-title">Localização no mapa *</p>
           <p class="muted small location-hint">
-            Toque no mapa ou arraste o pino para marcar a entrada do estacionamento.
+            Toque no mapa ou arraste o pino para marcar onde fica o local.
           </p>
           <div
             #mapEl
             class="location-map"
             role="application"
             aria-labelledby="location-title"
-            aria-label="Mapa para marcar a localização do estacionamento"
+            aria-label="Mapa para marcar a localização do local"
           ></div>
 
           <div class="location-actions">
@@ -266,53 +497,120 @@
         </div>
       </fieldset>
 
-      <fieldset formGroupName="priceTable">
-        <legend><span class="legend-step" aria-hidden="true">2</span>Tabela de preços (R$)</legend>
-        <div class="grid-2">
-          <label class="field">
-            <span>Primeira hora *</span>
-            <input type="number" min="0" step="0.01" formControlName="firstHour" />
-            @if (form.controls.priceTable.controls.firstHour.touched && form.controls.priceTable.controls.firstHour.invalid) {
-              <small class="field-error">Informe um valor maior ou igual a zero.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Hora adicional *</span>
-            <input type="number" min="0" step="0.01" formControlName="additionalHour" />
-            @if (form.controls.priceTable.controls.additionalHour.touched && form.controls.priceTable.controls.additionalHour.invalid) {
-              <small class="field-error">Informe um valor maior ou igual a zero.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Diária</span>
-            <input type="number" min="0" step="0.01" formControlName="dailyRate" placeholder="Opcional" />
-          </label>
-          <label class="field">
-            <span>Mensalista</span>
-            <input type="number" min="0" step="0.01" formControlName="monthlyRate" placeholder="Opcional" />
-          </label>
-        </div>
-      </fieldset>
+      @if (isParking()) {
+        <fieldset formGroupName="priceTable">
+          <legend><span class="legend-step" aria-hidden="true">2</span>Tabela de preços (R$)</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span>Primeira hora *</span>
+              <input type="number" min="0" step="0.01" formControlName="firstHour" />
+              @if (form.controls.priceTable.controls.firstHour.touched && form.controls.priceTable.controls.firstHour.invalid) {
+                <small class="field-error">Informe um valor maior ou igual a zero.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Hora adicional *</span>
+              <input type="number" min="0" step="0.01" formControlName="additionalHour" />
+              @if (form.controls.priceTable.controls.additionalHour.touched && form.controls.priceTable.controls.additionalHour.invalid) {
+                <small class="field-error">Informe um valor maior ou igual a zero.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Diária</span>
+              <input type="number" min="0" step="0.01" formControlName="dailyRate" placeholder="Opcional" />
+            </label>
+            <label class="field">
+              <span>Mensalista</span>
+              <input type="number" min="0" step="0.01" formControlName="monthlyRate" placeholder="Opcional" />
+            </label>
+          </div>
+        </fieldset>
 
-      <fieldset>
-        <legend><span class="legend-step" aria-hidden="true">3</span>Vagas</legend>
-        <div class="grid-2">
-          <label class="field">
-            <span>Total de vagas *</span>
-            <input type="number" min="0" step="1" formControlName="totalSpots" />
-            @if (form.controls.totalSpots.touched && form.controls.totalSpots.invalid) {
-              <small class="field-error">Informe o total de vagas.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Vagas livres agora</span>
-            <input type="number" min="0" step="1" formControlName="availableSpots" placeholder="Em branco = total" />
-          </label>
-        </div>
-        @if (form.hasError('availableAboveTotal')) {
-          <small class="field-error">Vagas livres não podem passar do total de vagas.</small>
-        }
-      </fieldset>
+        <fieldset>
+          <legend><span class="legend-step" aria-hidden="true">3</span>Vagas</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span>Total de vagas *</span>
+              <input type="number" min="0" step="1" formControlName="totalSpots" />
+              @if (form.controls.totalSpots.touched && form.controls.totalSpots.invalid) {
+                <small class="field-error">Informe o total de vagas.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Vagas livres agora</span>
+              <input type="number" min="0" step="1" formControlName="availableSpots" placeholder="Em branco = total" />
+            </label>
+          </div>
+          @if (form.hasError('availableAboveTotal')) {
+            <small class="field-error">Vagas livres não podem passar do total de vagas.</small>
+          }
+        </fieldset>
+      } @else {
+        <fieldset>
+          <legend><span class="legend-step" aria-hidden="true">2</span>Faixa de preço e movimento</legend>
+
+          <div class="selector-field">
+            <p class="selector-title" id="price-level-title">Faixa de preço</p>
+            <div class="selector-options" role="radiogroup" aria-labelledby="price-level-title">
+              <button
+                type="button"
+                class="selector-option"
+                role="radio"
+                [class.is-active]="priceLevel() === null"
+                [attr.aria-checked]="priceLevel() === null"
+                (click)="selectPriceLevel(null)">
+                Não informado
+              </button>
+              @for (level of priceLevelOptions; track level) {
+                <button
+                  type="button"
+                  class="selector-option selector-price"
+                  role="radio"
+                  [class.is-active]="priceLevel() === level"
+                  [attr.aria-checked]="priceLevel() === level"
+                  [attr.aria-label]="'Faixa de preço ' + priceLevelText(level)"
+                  (click)="selectPriceLevel(level)">
+                  {{ priceLevelText(level) }}
+                </button>
+              }
+            </div>
+            <p class="muted small selector-hint">
+              $ é o mais em conta e $$$$ é o mais caro — ajuda o visitante a
+              comparar sem você precisar listar preços.
+            </p>
+          </div>
+
+          <div class="selector-field">
+            <p class="selector-title" id="live-status-title">Movimento agora</p>
+            <div class="selector-options" role="radiogroup" aria-labelledby="live-status-title">
+              <button
+                type="button"
+                class="selector-option"
+                role="radio"
+                [class.is-active]="liveStatus() === 'unknown'"
+                [attr.aria-checked]="liveStatus() === 'unknown'"
+                (click)="selectLiveStatus('unknown')">
+                Não informar
+              </button>
+              @for (option of liveStatusOptions; track option.status) {
+                <button
+                  type="button"
+                  class="selector-option"
+                  role="radio"
+                  [class.is-active]="liveStatus() === option.status"
+                  [attr.aria-checked]="liveStatus() === option.status"
+                  (click)="selectLiveStatus(option.status)">
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+            <p class="muted small selector-hint">
+              Você pode atualizar o movimento em um toque, direto da lista
+              “Meus locais”, conforme o dia anda.
+            </p>
+          </div>
+        </fieldset>
+      }
 
       <div class="actions">
         <button class="btn btn-primary btn-save" type="submit" [disabled]="saving()">
@@ -322,10 +620,10 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 6 9 17l-5-5" />
             </svg>
-            {{ editingId() ? 'Salvar alterações' : 'Cadastrar estacionamento' }}
+            {{ editingId() ? 'Salvar alterações' : 'Cadastrar ' + typeMeta().label.toLowerCase() }}
           }
         </button>
-        <a class="btn btn-ghost" routerLink="/meus-estacionamentos">Cancelar</a>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Cancelar</a>
       </div>
     </form>
   }
