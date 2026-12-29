@@ -20,7 +20,8 @@ import { APPROVAL_META, ApprovalBadge, VerifiedBadge } from '../../shared/approv
 import { amenityLabel } from '../../shared/amenities';
 import { DAY_NAMES, WEEK_ORDER, openingDayLabel } from '../../shared/opening-hours';
 import { resolvePhotoUrl } from '../../shared/parking-photo';
-import { PlaceTags, PlaceTypeBadge, liveStatusLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
+import { knownPrices, spotsState } from '../../shared/parking-info';
+import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
 type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
 type DialogKind = 'reject' | 'suspend' | 'block' | 'unblock' | 'rejectOwner' | 'deleteUser';
@@ -606,6 +607,9 @@ export class AdminPanel implements OnInit {
     return (place.amenities ?? []).map((code) => amenityLabel(code));
   }
 
+  protected readonly knownPrices = knownPrices;
+  protected readonly spotsState = spotsState;
+
   priceLevel(place: AdminPlaceResponse): string | null {
     return priceLevelLabel(place.priceLevel);
   }
@@ -650,10 +654,10 @@ export class AdminPanel implements OnInit {
     if (place.type !== 'parking') {
       lines.push(
         menuItems && menuItems > 0
-          ? `Cardápio: ${menuItems} ${menuItems === 1 ? 'item' : 'itens'}`
+          ? `${menuLabel(place.type)}: ${menuItems} ${menuItems === 1 ? 'item' : 'itens'}`
           : place.hasMenu
-            ? 'Cardápio: cadastrado'
-            : 'Cardápio: nenhum item',
+            ? `${menuLabel(place.type)}: cadastrado`
+            : `${menuLabel(place.type)}: nenhum item`,
       );
     }
 

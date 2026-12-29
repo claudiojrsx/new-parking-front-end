@@ -17,6 +17,18 @@ export const routes: Routes = [
     title: 'Local · Maré',
   },
   {
+    // Roteiro "Noite completa" do destino (não estacionamento) (público, sem login):
+    // destino + estacionamentos perto. F5/deep-link funciona pelo
+    // fallback de SPA (wrangler.jsonc) e pelo ngsw (navigationUrls
+    // cobre /local/**); a rota não colide com o proxy (que só repassa
+    // /auth, /parking-lots, /public, ^/me(/.*)?$, /uploads,
+    // /admin-api e /hubs) — a API do roteiro é /public/**, sem cache.
+    path: 'local/:id/noite-completa',
+    loadComponent: () =>
+      import('./features/night-plan/night-plan').then((m) => m.NightPlan),
+    title: 'Noite completa · Maré',
+  },
+  {
     // Alias legado: links antigos de estacionamento continuam funcionando.
     path: 'estacionamento/:id',
     loadComponent: () =>
@@ -130,12 +142,12 @@ export const routes: Routes = [
     title: 'Meus locais · Maré',
   },
   {
-    // Editor de cardápio do dono (só quiosque/bar; estacionamento vê aviso).
+    // Editor de cardápio/serviços do dono (estacionamento vê aviso).
     path: 'meus-locais/:id/cardapio',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/menu-editor/menu-editor').then((m) => m.MenuEditor),
-    title: 'Cardápio · Maré',
+    title: 'Cardápio e serviços · Maré',
   },
   {
     // Editor de câmeras do dono (qualquer tipo de local).

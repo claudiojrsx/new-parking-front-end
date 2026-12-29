@@ -40,6 +40,8 @@ import { CameraSection } from './camera-section';
 import { CouponSection } from './coupon-section';
 import { EventSection } from './event-section';
 import { ReservationSection } from './reservation-section';
+import { WeatherSection } from './weather-section';
+import { knownPrices, spotsState } from '../../shared/parking-info';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 
@@ -47,12 +49,12 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
  * Página pública compartilhável de um local (/local/:id; o alias legado
  * /estacionamento/:id abre a mesma página), sem login: galeria de fotos,
  * aberto agora, horários da semana e ações (como chegar, WhatsApp, ligar,
- * compartilhar). Estacionamento mostra preços e vagas; quiosque/bar
+ * compartilhar). Estacionamento mostra preços e vagas; os demais tipos
  * mostram descrição, tags, faixa de preço e movimento agora.
  */
 @Component({
   selector: 'app-parking-detail',
-  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, VerifiedBadge],
+  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, VerifiedBadge, WeatherSection],
   templateUrl: './parking-detail.html',
   styleUrl: './parking-detail.css',
 })
@@ -75,7 +77,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
 
   /** Selo/rótulo do tipo do local carregado. */
   readonly typeMeta = computed(() => placeTypeMeta(this.lot()?.type));
-  /** Faixa de preço "$"–"$$$$" (quiosque/bar); null = não informada. */
+  /** Faixa de preço "$"–"$$$$" (os demais tipos); null = não informada. */
   readonly priceLevel = computed(() => priceLevelLabel(this.lot()?.priceLevel));
   /** CEP "00000-000" junto ao endereço; null = não informado. */
   readonly postalCodeLabel = computed(() => {
@@ -260,6 +262,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   // ----- formatação e links (mesmos da busca pública) -----
+
+  protected readonly knownPrices = knownPrices;
+  protected readonly spotsState = spotsState;
 
   formatMoney(value: number): string {
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

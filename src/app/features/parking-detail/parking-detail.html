@@ -61,26 +61,34 @@
 
         @if (lot.type === 'parking') {
           @if (lot.availability; as availability) {
-            <p class="detail-spots" [class.is-full]="availability.availableSpots === 0">
-              @if (availability.availableSpots === 0) {
-                Sem vagas livres agora
-              } @else {
-                {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+            <p
+              class="detail-spots"
+              [class.is-full]="spotsState(availability) === 'full'"
+              [class.is-unknown]="spotsState(availability) === 'unknown'">
+              @switch (spotsState(availability)) {
+                @case ('full') {
+                  Sem vagas livres agora
+                }
+                @case ('unknown') {
+                  Vagas não informadas
+                }
+                @default {
+                  {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+                }
               }
-              <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+              @if (spotsState(availability) !== 'unknown') {
+                <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+              }
             </p>
           }
-          @if (lot.priceTable; as priceTable) {
+          @if (knownPrices(lot.priceTable).length > 0) {
             <dl class="price-grid">
-              <div><dt>1ª hora</dt><dd>{{ formatMoney(priceTable.firstHour) }}</dd></div>
-              <div><dt>Hora adicional</dt><dd>{{ formatMoney(priceTable.additionalHour) }}</dd></div>
-              @if (priceTable.dailyRate !== null) {
-                <div><dt>Diária</dt><dd>{{ formatMoney(priceTable.dailyRate) }}</dd></div>
-              }
-              @if (priceTable.monthlyRate !== null) {
-                <div><dt>Mensal</dt><dd>{{ formatMoney(priceTable.monthlyRate) }}</dd></div>
+              @for (price of knownPrices(lot.priceTable); track price.label) {
+                <div><dt>{{ price.label }}</dt><dd>{{ formatMoney(price.value) }}</dd></div>
               }
             </dl>
+          } @else {
+            <p class="muted small">Preço não informado</p>
           }
         } @else {
           <div class="detail-live">
@@ -112,6 +120,26 @@
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
         </div>
 
+        @if (lot.type !== 'parking') {
+          <section class="night-plan-cta" aria-label="Noite completa">
+            <div class="night-plan-cta-text">
+              <h2>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+                </svg>
+                Noite completa
+              </h2>
+              <p class="muted">
+                Veja estacionamentos perto daqui — com vaga, cupom ou reserva
+                quando houver — e monte seu roteiro.
+              </p>
+            </div>
+            <a class="btn btn-primary" [routerLink]="['/local', lot.id, 'noite-completa']">
+              Montar noite completa
+            </a>
+          </section>
+        }
+
         <div class="share-row">
           <span class="share-label">Compartilhar</span>
           <button type="button" class="btn btn-ghost" (click)="share()">
@@ -134,6 +162,10 @@
           }
         </div>
 
+        @if (lot.type === 'beachKiosk') {
+          <app-weather-section [lotId]="lot.id" />
+        }
+
         @if (lot.reservationsEnabled && lot.isVerified !== false) {
           <app-reservation-section
             [lotId]="lot.id"
@@ -150,7 +182,7 @@
         }
 
         @if (lot.type !== 'parking') {
-          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" />
+          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" [placeType]="lot.type" />
         }
 
         @if (lot.amenities.length > 0) {

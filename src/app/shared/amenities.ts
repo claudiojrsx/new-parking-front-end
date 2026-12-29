@@ -19,7 +19,15 @@ export type AmenityCode =
   | 'outdoorArea'
   | 'petFriendly'
   | 'kidsArea'
-  | 'tvSports';
+  | 'tvSports'
+  | 'delivery'
+  | 'allYouCanEat'
+  | 'woodFiredOven'
+  | 'remoteWork'
+  | 'onlineBooking'
+  | 'onSiteParking'
+  | 'selfService'
+  | 'acai';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -41,9 +49,17 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'wifi', label: 'Wi-Fi' },
   { code: 'liveMusic', label: 'Música ao vivo' },
   { code: 'outdoorArea', label: 'Área externa' },
-  { code: 'petFriendly', label: 'Aceita pets' },
+  { code: 'petFriendly', label: 'Pet friendly' },
   { code: 'kidsArea', label: 'Espaço kids' },
   { code: 'tvSports', label: 'TV com jogos' },
+  { code: 'delivery', label: 'Delivery' },
+  { code: 'allYouCanEat', label: 'Rodízio' },
+  { code: 'woodFiredOven', label: 'Forno a lenha' },
+  { code: 'remoteWork', label: 'Bom para trabalhar' },
+  { code: 'onlineBooking', label: 'Agendamento online' },
+  { code: 'onSiteParking', label: 'Estacionamento no local' },
+  { code: 'selfService', label: 'Self-service' },
+  { code: 'acai', label: 'Açaí' },
 ];
 
 /** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
@@ -51,15 +67,30 @@ export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
   parking: ['covered', 'cameras', 'valet', 'motorcycles', 'evCharging', 'accessible', 'pix', 'creditCard'],
   beachKiosk: ['beachService', 'showers', 'wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   bar: ['wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'tvSports', 'accessible', 'pix', 'creditCard'],
+  pizzeria: ['delivery', 'allYouCanEat', 'woodFiredOven', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
+  cafe: ['wifi', 'remoteWork', 'petFriendly', 'outdoorArea', 'kidsArea', 'accessible', 'pix', 'creditCard'],
+  iceCreamShop: ['selfService', 'acai', 'delivery', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'wifi', 'pix', 'creditCard'],
+  beautyStudio: ['onlineBooking', 'onSiteParking', 'accessible', 'wifi', 'pix', 'creditCard'],
 };
 
 /**
  * Opções de comodidade de um tipo, na ordem de exibição do tipo.
  * Sem tipo (aba "Todos" da busca), devolve a união de todas.
+ * Com uma lista de tipos (grupo "Comer e beber" sem subfiltro),
+ * devolve a união dos tipos na ordem dada, sem duplicar código.
  */
-export function amenityOptionsFor(type: PlaceType | null): AmenityOption[] {
+export function amenityOptionsFor(
+  type: PlaceType | readonly PlaceType[] | null,
+): AmenityOption[] {
   if (!type) return AMENITIES;
-  return AMENITY_CODES_BY_TYPE[type].map(
+  const types: readonly PlaceType[] = Array.isArray(type) ? type : [type];
+  const codes: AmenityCode[] = [];
+  for (const item of types) {
+    for (const code of AMENITY_CODES_BY_TYPE[item]) {
+      if (!codes.includes(code)) codes.push(code);
+    }
+  }
+  return codes.map(
     (code) => AMENITIES.find((amenity) => amenity.code === code)!,
   );
 }
@@ -172,6 +203,41 @@ export function amenityLabel(code: string): string {
           @case ('tvSports') {
             <rect x="3" y="6" width="18" height="12" rx="2" />
             <circle cx="12" cy="12" r="3" /><path d="M9 21h6" />
+          }
+          @case ('delivery') {
+            <circle cx="5.5" cy="17" r="2.8" /><circle cx="18.5" cy="17" r="2.8" />
+            <path d="M5.5 17 9 10h5l2 7M14 10l1.2-3.5H18" />
+            <path d="M3 7h4M2 10.5h3.5" />
+          }
+          @case ('allYouCanEat') {
+            <path d="M4 17h16" /><path d="M5 17a7 7 0 0 1 14 0" />
+            <path d="M12 10V8.5M10 8.5h4" /><path d="M3 20.5h18" />
+          }
+          @case ('woodFiredOven') {
+            <path d="M12 3c1 3-2.5 4.5-2.5 7a2.8 2.8 0 0 0 5.6 0c0-1-.5-1.8-1-2.6 2 1.2 3.4 3.2 3.4 5.6a5.5 5.5 0 0 1-11 0C6.5 8.5 10.5 6.5 12 3Z" />
+          }
+          @case ('remoteWork') {
+            <rect x="4" y="5" width="16" height="11" rx="1.5" />
+            <path d="M2.5 19.5h19" />
+          }
+          @case ('onlineBooking') {
+            <rect x="4" y="5.5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+            <path d="m9.5 15.2 2 2 3.5-3.7" />
+          }
+          @case ('onSiteParking') {
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <path d="M10 17V7.5h3.2a3 3 0 0 1 0 6H10" />
+          }
+          @case ('selfService') {
+            <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+            <path d="M8.5 12a3.5 3.5 0 0 1 7 0" />
+            <path d="M15.5 8.5 19 4" />
+          }
+          @case ('acai') {
+            <path d="M4 13h16a8 8 0 0 1-16 0Z" />
+            <circle cx="9" cy="10" r="2" /><circle cx="13.5" cy="9" r="2" />
+            <path d="M15.5 7.5c1.8-2 4-2.4 5.5-2-.3 1.6-1.6 3.4-4 3.8" />
           }
         }
       </svg>

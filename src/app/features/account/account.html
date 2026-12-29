@@ -73,7 +73,7 @@
     } @else if (canCreatePlaces()) {
       <a class="shortcut" routerLink="/meus-locais">
         <strong>Meus locais</strong>
-        <span class="muted small">Cadastre seu estacionamento, quiosque ou bar</span>
+        <span class="muted small">Cadastre seu local</span>
       </a>
     }
   </nav>
@@ -139,7 +139,7 @@
       </form>
     } @else {
       <p class="muted">
-        Tem um estacionamento, quiosque de praia ou bar? Peça acesso de dono
+        Tem um local para cadastrar? Peça acesso de dono
         nesta mesma conta: a administração faz uma análise rápida dos dados do
         estabelecimento e, depois da aprovação, você cadastra o local completo.
       </p>
@@ -171,8 +171,10 @@
     <h2 id="avisos-titulo">Avisos</h2>
     <p class="muted">
       Escolha o que a Maré te avisa na <a routerLink="/avisos">central de avisos</a> (o sino no
-      topo). Desligar uma categoria para os avisos novos dela — os que já chegaram continuam lá.
+      topo) e, se quiser, neste aparelho mesmo com a Maré fechada. Desligar uma categoria para os
+      avisos novos dela — os que já chegaram continuam lá.
     </p>
+    <app-push-toggle class="push-row-host" />
     @if (notificationPrefsFeedback()) {
       <p class="alert alert-success" role="status">{{ notificationPrefsFeedback() }}</p>
     }

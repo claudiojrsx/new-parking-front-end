@@ -3,13 +3,13 @@
 > **Marca:** o produto se chama **Maré** — *Veja como a cidade está agora* (antes, Parking). Internamente o código mantém os nomes históricos Parking (projetos, rotas `/parking-lots`, tabelas, pastas e zips) de propósito, para não quebrar banco nem instalações existentes; renomear o código é etapa separada e opcional.
 
 Front-end Angular do **Maré**, plataforma de locais para várias cidades —
-**estacionamentos, quiosques de praia e bares**: **busca pública com mapa**
+**estacionamentos, quiosques de praia, bares, pizzarias, cafés, sorveterias e estúdios de beleza**: **busca pública com mapa**
 na página inicial (sem login, com abas por tipo), **página pública
 compartilhável** de cada local (`/local/:id`, com **galeria de fotos** em
 carrossel e badge **"Aberto agora"**; o alias legado `/estacionamento/:id`
 continua funcionando) e **área do dono** com cadastro/login, **recuperação
 de senha**, CRUD dos locais (**Meus locais**), controle de vagas livres
-(estacionamento), do **movimento agora** e do **cardápio** (quiosque/bar),
+(estacionamento), do **movimento agora** e do **cardápio/serviços** (demais tipos),
 **câmeras ao vivo** (qualquer tipo), **cupons** com validação no balcão
 (qualquer tipo), **métricas** e **avaliações** (moderação). Local novo
 **aguarda aprovação** da administração antes de entrar no ar (selo
@@ -85,14 +85,23 @@ npm run build    # gera dist/parking-frontend
 
 ## O que a busca pública faz
 
-- **Abas de tipo** no topo — **Todos · Estacionamentos · Quiosques · Bares**
-  (acessíveis por teclado, sincronizadas com a busca e com a URL:
-  `/?tipo=bar` abre direto nos bares). Trocar de aba poda os filtros que o
-  tipo não tem (ex.: "só com vagas" só existe em Estacionamentos; as
-  comodidades do filtro são as do tipo, e em Todos vale a união).
+- **Abas de tipo** no topo — **Todos · Estacionamentos · Quiosques ·
+  Comer e beber · Beleza** (acessíveis por teclado, sincronizadas com a
+  busca e com a URL). Dentro de **Comer e beber** há chips de subfiltro
+  (**Todos · Bares · Pizzarias · Cafés · Sorveterias**): o grupo inteiro é
+  `/?tipo=comer-e-beber` (a API recebe
+  `type=bar,pizzeria,cafe,iceCreamShop`) e o subfiltro é
+  `/?tipo=bar|pizzeria|cafe|iceCreamShop` — link antigo `/?tipo=bar`
+  continua abrindo direto nos bares, já com a aba do grupo e o chip
+  certos; Beleza é `/?tipo=beautyStudio`. Trocar de aba/subfiltro poda os
+  filtros que o tipo não tem (ex.: "só com vagas" só existe em
+  Estacionamentos; as comodidades do filtro são as do tipo/subfiltro, no
+  grupo sem subfiltro vale a união dos 4 tipos e em Todos a de todas).
 - Mapa com pinos por tipo — **P** azul-petróleo (estacionamento; cinza =
   sem vagas), **Q** champanhe escuro (quiosque), **B** azul-marinho (bar),
-  anel champanhe no selecionado, com **legenda** discreta sob o mapa — e
+  **Pz** terracota (pizzaria), **C** marrom (café), **S** rosa framboesa
+  (sorveteria), **E** ameixa (estúdio de beleza), anel champanhe no
+  selecionado, com **legenda** discreta sob o mapa — e
   lista sincronizada: clicar no card centraliza o mapa e abre o popup
   (adaptado ao tipo); clicar no pino destaca o card.
 - Filtros ligados à API pública: busca por texto (nome/endereço/bairro), bairro, raio
@@ -133,28 +142,46 @@ npm run build    # gera dist/parking-frontend
 ## Tipos de local (multi-tipo)
 
 O nome **Maré** continua sendo a marca; o local cadastrado pode ser
-**estacionamento** (`parking`), **quiosque de praia** (`beachKiosk`) ou
-**bar** (`bar`). O tipo é escolhido no cadastro — a tela **Novo local**
-começa em três cartões (Estacionamento / Quiosque de praia / Bar) — e
-**não pode ser alterado** na edição (a tela mostra o tipo travado).
+**estacionamento** (`parking`), **quiosque de praia** (`beachKiosk`),
+**bar** (`bar`), **pizzaria** (`pizzeria`), **café** (`cafe`),
+**sorveteria** (`iceCreamShop`) ou **estúdio de beleza**
+(`beautyStudio`). O tipo é escolhido no cadastro — a tela **Novo local**
+começa nos sete cartões de tipo (e o pedido de acesso de dono novo
+também oferece sorveteria) — e **não pode ser alterado** na edição (a
+tela mostra o tipo travado). Na busca, as abas são **Todos ·
+Estacionamentos · Quiosques · Comer e beber · Beleza**, com chips de
+subfiltro dentro do grupo (no celular as fileiras rolam na horizontal
+por dentro, sem rolagem horizontal da página, e a aba ativa é trazida
+para a vista; `?tipo=` sincroniza com a URL — ver "O que a busca
+pública faz"). Pinos: **P** petróleo, **Q** champanhe escuro, **B**
+azul-marinho, **Pz** terracota, **C** marrom, **S** rosa framboesa e
+**E** ameixa, com legenda sob o mapa.
 
 - **Estacionamento**: como sempre — tabela de preços, total/vagas livres e
   controle de vagas +/- em **Meus locais**.
-- **Quiosque/bar**: sem tabela de preços nem vagas. No lugar, **faixa de
+- **Demais tipos** (quiosque, bar, pizzaria, café, sorveteria, estúdio de beleza):
+  sem tabela de preços nem vagas. No lugar, **faixa de
   preço** ($ a $$$$, ou não informado), **movimento agora**
   (Tranquilo/Moderado/Cheio, ou não informado) com **controle rápido em um
   toque** no card de Meus locais (otimista, com rollback em erro), além de
   **descrição** (até 600 caracteres) e **tags** (até 8, de 2 a 30
   caracteres; editor com adicionar/remover) — descrição e tags valem para
-  os três tipos.
+  todos os tipos.
 - **Comodidades por tipo**: estacionamento tem as 8 de sempre (coberto,
   câmeras, manobrista, aceita moto, carregador elétrico, acessível, Pix,
   cartão); quiosque tem atendimento na areia, ducha, Wi-Fi, música ao vivo,
-  área externa, aceita pets, espaço kids, acessível, Pix e cartão; bar tem
-  Wi-Fi, música ao vivo, área externa, aceita pets, espaço kids, TV com
-  jogos, acessível, Pix e cartão. Ícones SVG inline no padrão do app.
+  área externa, pet friendly, espaço kids, acessível, Pix e cartão; bar tem
+  Wi-Fi, música ao vivo, área externa, pet friendly, espaço kids, TV com
+  jogos, acessível, Pix e cartão; pizzaria tem delivery, rodízio, forno a
+  lenha, Wi-Fi, área externa, pet friendly, espaço kids, acessível, Pix e
+  cartão; café tem Wi-Fi, bom para trabalhar, pet friendly, área externa,
+  espaço kids, acessível, Pix e cartão; sorveteria tem self-service,
+  açaí, delivery, área externa, pet friendly, espaço kids, acessível,
+  Wi-Fi, Pix e cartão; estúdio de beleza tem agendamento
+  online, estacionamento no local, acessível, Wi-Fi, Pix e cartão. Ícones
+  SVG inline no padrão do app.
 - Galeria de fotos, horários/aberto agora, avaliações, favoritos e
-  métricas funcionam igual nos três tipos. Tipos, rótulos, pinos e chips
+  métricas funcionam igual nos sete tipos. Tipos, rótulos, pinos e chips
   vivem em `src/app/shared/place-type.ts`.
 
 ## Página do local (compartilhável)
@@ -293,7 +320,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 
 | Rota | Tela |
 |---|---|
-| `/` | **Busca pública com mapa** (sem login; `?tipo=parking\|beachKiosk\|bar` abre na aba do tipo; `?hoje=1` abre com o filtro **Acontecendo hoje** ligado) |
+| `/` | **Busca pública com mapa** (sem login; `?tipo=parking\|beachKiosk\|bar\|pizzeria\|cafe\|beautyStudio` abre na aba do tipo; `?hoje=1` abre com o filtro **Acontecendo hoje** ligado) |
 | `/local/:id` | **Página pública do local** (compartilhável, sem login) |
 | `/estacionamento/:id` | Alias legado da página do local |
 | `/favoritos` | **Favoritos** (conta logado, aparelho deslogado; ordenação recentes/nome) |
@@ -310,7 +337,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 | `/redefinir-senha?token=...` | Criar nova senha a partir do link do e-mail |
 | `/meus-locais`, `/metricas`, `/avaliacoes` | Meus locais (cards + vagas +/- ou movimento em um toque) |
 | `/meus-estacionamentos` | Alias legado de Meus locais |
-| `/meus-locais/:id/cardapio` | **Editor de cardápio** do local (só quiosque/bar) |
+| `/meus-locais/:id/cardapio` | **Editor de cardápio/serviços** do local (estacionamento vê aviso) |
 | `/meus-locais/:id/cameras` | **Editor de câmeras** do local (qualquer tipo) |
 | `/meus-locais/:id/cupons` | **Editor de cupons** do local + validação no balcão (qualquer tipo) |
 | `/meus-locais/:id/eventos` | **Editor da agenda de eventos** e happy hour do local (qualquer tipo) |
@@ -374,6 +401,8 @@ src/app/
               CouponsService (cupons do dono/público + Meus cupons aparelho/conta),
               EventsService (agenda de eventos do dono e pública),
               NotificationsService (central de avisos + badge do sino),
+              PushService (avisos push neste aparelho: SwPush + registro
+              na API; exibição/toque no public/mare-sw.js),
               PointsService (saldo de fidelidade p/ menus e detalhe),
               ReservationsService (pedir reserva, Minhas reservas e
               decisões/configuração do dono),
@@ -564,6 +593,14 @@ Espelha os DTOs reais de `Parking.Application/Dtos`:
   `POST /me/notifications/{id}/read` e `POST /me/notifications/read-all`
   (os três devolvem `{ unreadCount }`), `GET/PUT
   /me/notification-preferences` → `{ coupons, movement, decisions }`.
+- Avisos push (`/me/push-subscriptions`, sempre com JWT; ver seção
+  própria): `GET /me/push-subscriptions/config` →
+  `{ enabled, publicKey }`, `POST /me/push-subscriptions`
+  (`{ endpoint, keys: { p256dh, auth }, userAgent }` → 204, upsert por
+  endpoint) e `DELETE /me/push-subscriptions` (`{ endpoint }` → 204).
+  O payload enviado ao aparelho é
+  `{ title, body, url, notificationId, category, tag }`, com `url`
+  sendo rota interna do app.
 - Tempo real (hub SignalR `/hubs/realtime`, só logado; ver seção
   própria): JWT como `access_token` na negociação/WebSocket e três
   eventos do servidor para a conta — `notificationCreated`
@@ -749,13 +786,15 @@ Sem CORS e sem trocar URL quando o ngrok reinicia. Os hosts
 `allowedHosts` do `angular.json`. Não exponha a API direto: pelo proxy,
 só o front fica público.
 
-## Cardápio (quiosques e bares)
+## Cardápio e serviços
 
-Quiosque de praia e bar têm **cardápio completo**; estacionamento não
+Quiosque, bar, pizzaria, café e sorveteria têm **cardápio completo** e o estúdio de
+beleza tem a lista de **serviços** (mesma estrutura — categorias e itens —
+só o rótulo muda na tela, para dono e visitante); estacionamento não tem
 (a rota do editor mostra um aviso amigável e volta para Meus locais).
 
-- **Editor do dono** (`/meus-locais/:id/cardapio`, atalho **Cardápio** no
-  card de Meus locais, só em quiosque/bar, com a contagem de itens):
+- **Editor do dono** (`/meus-locais/:id/cardapio`, atalho **Cardápio/Serviços** no
+  card de Meus locais (só nos tipos que têm), com a contagem de itens):
   categorias com adicionar, **renomear inline**, remover com
   confirmação (avisa que os itens vão junto) e **reordenar com setas**;
   itens com adicionar/editar em formulário — nome, descrição, **preço
@@ -771,8 +810,8 @@ Quiosque de praia e bar têm **cardápio completo**; estacionamento não
   digitado**; se o item salva mas a foto falha, o formulário passa a
   editar o item já criado e mantém o arquivo para tentar de novo, sem
   duplicar. Resumo no topo: categorias, itens, destaques e esgotados.
-- **Público no detalhe** (`/local/:id` de quiosque/bar): seção
-  **Cardápio** com **Destaques da casa** primeiro (bloco champanhe),
+- **Público no detalhe** (`/local/:id` dos tipos que têm): seção
+  **Cardápio** (ou **Serviços** no estúdio) com **Destaques da casa** primeiro (bloco champanhe),
   **chips de categorias** com rolagem suave até cada categoria, **busca
   dentro do cardápio** (nome/descrição, sem acento nem caixa — "acai"
   acha "Açaí"; durante a busca os destaques somem para não duplicar) e
@@ -786,8 +825,8 @@ Quiosque de praia e bar têm **cardápio completo**; estacionamento não
   deduplicado no `MetricsService` como o `detailView`; dono logado não
   conta nos próprios locais) — é o card **Cardápio** do painel de
   métricas.
-- **Selo na busca**: card de quiosque/bar com cardápio ganha o selo
-  **Cardápio · N itens** na linha de meta (busca e favoritos, que
+- **Selo na busca**: card com cardápio/serviços ganha o selo
+  **Cardápio/Serviços · N itens** na linha de meta (busca e favoritos, que
   reaproveitam o card), a partir de `hasMenu`/`menuItemCount` dos DTOs.
 - Tipos em `src/app/shared/models.ts` (`MenuResponse`,
   `MenuCategoryResponse`, `MenuItemResponse` e requests), chamadas em
@@ -1081,12 +1120,58 @@ os já recebidos continuam na central.
 `/me` (e `/admin-api`, `/hubs`) estão fora dos `dataGroups` e das
 `navigationUrls` do `ngsw-config.json`, como o resto da API.
 
-**Push fica para depois**: esta etapa é a central interna (sino +
-página + preferências). Web Push/VAPID entraria por cima dela — o
-service worker já existe (PWA), faltariam a permissão no aparelho, a
-assinatura guardada no servidor e o envio a partir dos mesmos
-eventos que hoje geram o aviso na central; as preferências por
-categoria já são o interruptor que o push respeitaria.
+**Push no celular**: por cima desta central, o interruptor
+**Avisos neste aparelho** (em `/avisos` e na seção Avisos de
+`/conta`) liga o Web Push — ver a seção seguinte. As preferências
+por categoria valem para os dois canais.
+
+## Avisos push no celular
+
+Quem está logado pode ligar **Avisos neste aparelho** em `/avisos`
+(cartão no topo) ou em `/conta` → **Avisos** (acima das categorias) —
+é o mesmo interruptor, por aparelho/navegador. Ligado, os avisos das
+categorias escolhidas chegam como notificação do celular mesmo com a
+Maré fechada; tocar na notificação abre a rota do aviso (local,
+cupons, reservas...), nunca um site externo. A **permissão do
+navegador só é pedida no toque de ligar**, nunca ao abrir o app.
+Desligar remove o registro no servidor e cancela a assinatura local.
+Sair da conta também remove o registro do servidor (a assinatura
+local fica para religar rápido; sem registro, nenhum aviso chega) e,
+se a remoção falhar ou a sessão cair, a assinatura local é cancelada
+para aviso da conta anterior não chegar neste aparelho. Trocar de
+conta e ligar de novo reassocia o mesmo aparelho à conta nova.
+
+Estados que a tela mostra com honestidade, sem fingir que ligou:
+navegador sem suporte a push; permissão bloqueada (com o caminho
+para reativar nas configurações do site/aparelho); **servidor sem
+push configurado** (sem as chaves VAPID na API, o interruptor fica
+desabilitado com explicação e os avisos seguem no sino/central); e
+**iPhone/iPad**, onde push só funciona com a Maré instalada na tela
+de início (Safari → Compartilhar → Adicionar à Tela de Início, abrir
+pelo ícone, iOS 16.4+). No `npm start` (desenvolvimento) o push fica
+desligado porque não há service worker — teste no site publicado ou
+com `npm run start:pwa`.
+
+Por dentro (`core/push.service.ts` + `shared/push-toggle.ts`): a
+assinatura usa o `SwPush` do Angular com a chave pública que a API
+entrega em `GET /me/push-subscriptions/config`; ligar registra em
+`POST /me/push-subscriptions` e desligar remove em
+`DELETE /me/push-subscriptions` (sempre autenticado). Quem mostra a
+notificação é o **`public/mare-sw.js`**, o service worker registrado:
+ele importa o `ngsw-worker.js` (cache da casca, PWA e atualizações
+continuam como sempre) e acrescenta a exibição/toque do payload da
+API (`{ title, body, url, notificationId, category, tag }`), que o
+ngsw sozinho não mostraria — ele só exibe o formato
+`{ notification: { title } }` dele. O `mare-sw.js` sai no build sem
+hash, fora do cache da casca (`ngsw-config.json`) e com `no-cache`
+no `public/_headers`, no `nginx.conf` e no `tools/serve-pwa.mjs`,
+igual ao ngsw.
+
+Para testar no aparelho: publique front e API (com VAPID
+configurado no servidor), instale/atualize o PWA, entre na conta,
+ligue **Avisos neste aparelho** e aceite a permissão; depois gere um
+aviso (ex.: cupom novo num favorito de outra conta, ou decisão de
+reserva) com o app fechado e toque na notificação.
 
 ## Agenda de eventos e happy hour
 
@@ -1411,16 +1496,20 @@ depois 1x/minuto) enquanto estiver logado; se a negociação for
 **recusada** (401/403 — token inválido/expirado — ou 404 — backend
 ainda sem o hub), o front **para de tentar com aquele token**, sem
 loop: volta a tentar ao entrar de novo ou recarregar a página. Com a
-aba fechada ou o celular bloqueado, nada chega na hora — ao reabrir,
-sino e telas conferem pela API como sempre (push continua sendo
-etapa futura, por cima da central de avisos).
+aba fechada ou o celular bloqueado, o tempo real não chega — quem
+cobre esse caso é o **push no celular** (seção Avisos push), para
+quem ligou o interruptor neste aparelho; sem push, ao reabrir sino e
+telas conferem pela API como sempre.
 
 ## PWA — instalar no celular
 
 O Maré é um **PWA**: dá para instalar no celular como aplicativo, com ícone
 na tela inicial e abertura em tela cheia, sem loja de aplicativos. O
 `manifest.webmanifest` (nome, cores do tema e ícones "P" em `public/icons/`) e
-o **service worker** do Angular (`ngsw-config.json`) já estão prontos.
+o **service worker** já estão prontos: o registrado é o
+`public/mare-sw.js`, que importa o service worker do Angular
+(`ngsw-worker.js`/`ngsw-config.json`, cache da casca e atualizações) e
+cuida dos avisos push (seção Avisos push no celular).
 
 Detalhe importante: o service worker **só existe no build de produção** — no
 `npm start` (desenvolvimento) ele fica desligado de propósito, porque cache
@@ -1541,7 +1630,8 @@ npm run build
 
 A saída é a pasta **`dist/parking-frontend/browser`** — é ela (o conteúdo
 dela) que vai para a Pages. Dentro já saem o `index.html`, os JS/CSS com
-hash, `manifest.webmanifest`, ícones, `ngsw-worker.js`/`ngsw.json` e os
+hash, `manifest.webmanifest`, ícones, `mare-sw.js` (service worker
+registrado), `ngsw-worker.js`/`ngsw.json` e os
 arquivos `public/_redirects` e `public/_headers` (abaixo). Não há
 `404.html` na raiz — e não crie um (ver fallback de SPA abaixo).
 
@@ -1585,7 +1675,7 @@ o caminho A é o recomendado. Quem preferir terminal pode usar o Wrangler:
   coisa que quebra o fallback é criar um `404.html` na raiz do build — não
   crie.
 - **Cache** (`public/_headers`): `index.html` (inclusive via fallback),
-  `ngsw.json`, `ngsw-worker.js`, `safety-worker.js` e `manifest.webmanifest`
+  `mare-sw.js`, `ngsw.json`, `ngsw-worker.js`, `safety-worker.js` e `manifest.webmanifest`
   com `no-cache` (revalidam sempre, para o PWA nunca ficar preso numa versão
   antiga); JS/CSS/media com hash no nome imutáveis por um ano; ícones por
   uma semana.
@@ -1609,3 +1699,67 @@ o caminho A é o recomendado. Quem preferir terminal pode usar o Wrangler:
    tela do visitante atualiza sem F5): valida REST + SignalR cross-origin e
    o CORS dos dois.
 5. Instale o **PWA** pelo Chrome do celular a partir do domínio da Pages.
+
+## Noite completa (28/12/2026)
+
+Na página pública de bar ou quiosque de praia, o cartão **Montar noite
+completa** leva a `/local/:id/noite-completa`: destino, resumo "Sua noite"
+e estacionamentos próximos sugeridos pela API
+(`GET /public/parking-lots/{id}/night-plan`, sem login), com distância,
+caminhada estimada, vagas/aberto/cupom/reserva em estado honesto, seletor
+de raio 1/2/5 km e compartilhamento do roteiro (Web Share ou copiar).
+Pegar cupom e reservar vaga continuam no detalhe do estacionamento.
+Sem migration e sem variável nova. Para publicar esta etapa: substitua a
+pasta preservando `src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit e push em `new-parking-web` (e o backend em
+`new-parking-api`); teste abrindo um bar/quiosque aprovado, montando o
+roteiro e dando F5 na rota `/noite-completa`.
+
+## Preço e vagas desconhecidos (29/12/2026)
+
+Correção a partir do card do Estacionamento Gonzaga (Santos), cadastrado
+só com diária/mensal e sem total de vagas: preço zerado e
+`totalSpots = 0` são dado **desconhecido**, não "grátis"/"lotado".
+Helper `src/app/shared/parking-info.ts` (`knownPrices`, `chipPrices`,
+`spotsState`) usado em card, popup/pino do mapa, detalhe público,
+Noite completa e painel admin: só preço conhecido (> 0) aparece
+(sem nenhum, "Preço não informado"); vagas desconhecidas viram
+"Vagas não informadas" e "Sem vagas" só com total conhecido e zero
+livres. Sem migration e sem variável nova. Publicação: preservar
+`src/environments/environment.ts` (URL real da API) e `wrangler.jsonc`,
+commit/push no repositório do front (e do backend, que ordena preço
+desconhecido por último).
+
+## Sorveteria + aba Comer e beber (29/12/2026)
+
+Novo tipo **sorveteria** (`iceCreamShop`), com o comportamento de
+bar/café: descrição, faixa de preço, movimento agora, **cardápio**
+(rótulo Cardápio), agenda, cupons/pontos, reserva de mesa e destino da
+**Noite completa** — sem clima/mar (só quiosque) e sem vagas/preço por
+hora (só estacionamento). Comodidades dela: **self-service**
+(`selfService`), **açaí** (`acai`), delivery, área externa, pet
+friendly, espaço kids, acessível, Wi-Fi, Pix e cartão (rótulos
+existentes reaproveitados). Pino **S** rosa framboesa, selo Sorveteria,
+7 cartões no cadastro e sorveteria no pedido de acesso de dono novo.
+
+A busca trocou as abas por tipo por **Todos · Estacionamentos ·
+Quiosques · Comer e beber · Beleza**; dentro de Comer e beber, chips
+**Todos · Bares · Pizzarias · Cafés · Sorveterias** refinam o grupo.
+URL: grupo `?tipo=comer-e-beber`, subfiltro
+`?tipo=bar|pizzeria|cafe|iceCreamShop` (link antigo `?tipo=bar`
+continua funcionando e cai na aba do grupo com o chip Bares), Beleza
+`?tipo=beautyStudio`, estacionamento/quiosque como antes e Todos sem
+parâmetro — F5 direto em cada URL funciona. Na API, o grupo chama
+`type=bar,pizzeria,cafe,iceCreamShop` (o parâmetro `type` aceita um
+tipo ou lista por vírgula). As comodidades do filtro acompanham:
+subfiltro específico mostra as do tipo, o Todos do grupo mostra a
+união dos 4 tipos sem duplicar, e trocar de aba/subfiltro limpa as
+comodidades incompatíveis selecionadas.
+
+Sem variável nova no front. Publicação: junto do backend que aceita
+`iceCreamShop` e a lista em `type`; preservar
+`src/environments/environment.ts` (URL real da API) e `wrangler.jsonc`,
+commit/push no repositório do front (e do backend). Teste: abrir
+`/?tipo=comer-e-beber` (4 tipos + chips), refinar em Sorveterias,
+abrir o link antigo `/?tipo=bar`, cadastrar uma sorveteria e conferir
+cardápio/reserva/Noite completa no detalhe dela.

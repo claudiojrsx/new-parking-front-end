@@ -13,6 +13,7 @@ import {
   PlaceTags,
   PlaceTypeBadge,
   liveStatusLabel,
+  menuLabel,
   priceLevelLabel,
 } from '../../../shared/place-type';
 import { AmenityChips } from '../../../shared/amenities';
@@ -60,12 +61,25 @@ export class ParkingLotList implements OnInit {
   readonly ownerMeta = computed(() => OWNER_ACCESS_META[this.ownerStatus()]);
 
   readonly lots = signal<ParkingLotResponse[]>([]);
+  /** Texto da pesquisa em Meus locais (filtra no aparelho, sem chamar a API). */
+  readonly searchText = signal('');
+  readonly filteredLots = computed(() => {
+    const term = normalizeSearch(this.searchText());
+    if (!term) return this.lots();
+    return this.lots().filter((lot) =>
+      normalizeSearch(
+        [lot.name, lot.address, lot.neighborhood ?? '', lot.description ?? '', ...(lot.tags ?? [])].join(' '),
+      ).includes(term),
+    );
+  });
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly feedback = signal<string | null>(null);
   /** Ids com PATCH de disponibilidade/movimento em andamento. */
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly liveStatusOptions = LIVE_STATUS_OPTIONS;
+  /** Rótulo do botão de itens: Cardápio × Serviços (estúdio). */
+  protected readonly menuLabel = menuLabel;
   readonly deletingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
   /** Recusado com o painel "corrigir e reenviar" aberto. */
@@ -254,7 +268,7 @@ export class ParkingLotList implements OnInit {
   }
 
   /**
-   * Controle rápido do movimento agora (quiosque/bar), em um toque:
+   * Controle rápido do movimento agora (tipos que não são estacionamento), em um toque:
    * otimista, com rollback e erro se a API recusar.
    */
   setLiveStatus(lot: ParkingLotResponse, status: LiveStatus): void {
@@ -395,4 +409,13 @@ export class ParkingLotList implements OnInit {
       },
     });
   }
+}
+
+/** Minúsculas e sem acento, para a pesquisa achar "sao" em "São". */
+function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 }
